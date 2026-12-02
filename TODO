@@ -1,3 +1,2 @@
 For backend: - rm mailpit and apply selfhost mailapi
-             - move it to backend/folder
              - finetune for the project

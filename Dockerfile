@@ -13,10 +13,9 @@ RUN npm run build
 
 FROM rust:1.98-bookworm AS builder
 
-WORKDIR /app
+WORKDIR /app/backend
 
-COPY ./Cargo.toml ./Cargo.lock ./diesel.toml ./
-COPY ./src/ ./src/
+COPY backend/ .
 COPY ./migrations ./migrations
 
 RUN cargo build --release
@@ -32,7 +31,7 @@ RUN apt-get update \
   && rm -rf /var/lib/apt/lists/*
 
 COPY --from=builder \
-  /app/target/release/dashboard \
+  /app/backend/target/release/dashboard \
   /usr/local/bin/dashboard
 
 COPY --from=frontend \
