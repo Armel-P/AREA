@@ -130,7 +130,7 @@ impl Service for SoundCloud {
 
     fn label(&self) -> &'static str { "SoundCloud" }
 
-    fn auth(&self) -> AuthKind { AuthKind::OAuth2(Self::CONFIG) }
+    fn auth(&self) -> OAuthConfig { Self::CONFIG }
 
     fn widgets(&self) -> Vec<WidgetSpec> {
         vec![WidgetSpec {

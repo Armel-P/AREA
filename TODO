@@ -1,2 +1,5 @@
 For backend: - rm mailpit and apply selfhost mailapi
              - finetune for the project
+
+Docs: - README
+      - CONTRIBUTING

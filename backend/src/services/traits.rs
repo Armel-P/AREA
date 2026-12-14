@@ -3,14 +3,7 @@ use serde::{Serialize, Deserialize};
 use serde_json::{json, Value};
 use uuid::Uuid;
 
-#[derive(Serialize)]
-pub enum AuthKind {
-    None,
-    ApiKey { header: &'static str },
-    OAuth2(OAuthConfig),
-}
-
-#[derive(Serialize)]
+#[derive(Serialize, Clone, Copy)]
 pub struct OAuthConfig {
     pub auth_url: &'static str,
     pub token_url: &'static str,
@@ -19,12 +12,12 @@ pub struct OAuthConfig {
 
 pub struct ServiceCtx {
     pub user_id: Uuid,
-    pub access_token: Option<String>,
+    pub access_token: String,
     pub http: reqwest::Client,
 }
 impl ServiceCtx {
     pub fn token(&self) -> Result<&str, ServiceError> {
-        self.access_token.as_deref().ok_or(ServiceError::NotConnected)
+        Ok(&self.access_token)
     }
 }
 
@@ -152,7 +145,7 @@ pub trait Service: Send + Sync + 'static {
         Ok(())
     }
 
-    fn auth(&self) -> AuthKind { AuthKind::None }
+    fn auth(&self) -> OAuthConfig;
 
     async fn identify(
         &self,

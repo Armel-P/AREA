@@ -9,7 +9,7 @@ use crate::{
     queries::oauth_connections::{find_oauth_connection, tokens_update},
     services::{
         oauth,
-        traits::{AuthKind, OAuthConfig, Service, ServiceCtx, ServiceError},
+        traits::{OAuthConfig, Service, ServiceCtx, ServiceError},
     },
     structs::{oauth::ClientCreds},
 };
@@ -30,20 +30,13 @@ pub async fn build_ctx(
     service: &dyn Service,
     user_id: Uuid,
 ) -> Result<ServiceCtx, HttpResponse> {
-    let access_token = match service.auth() {
-        AuthKind::None => None,
-        AuthKind::ApiKey { .. } => {
-            return Err(http_err(StatusCode::INTERNAL_SERVER_ERROR, "Api key auth not implemented"))
+    let cfg = service.auth();
+    let access_token = match valid_access_token(conn, http, service.name(), &cfg, user_id).await {
+        Ok(token) => token,
+        Err(ServiceError::NotConnected) => {
+            return Err(http_err(StatusCode::NOT_FOUND, "Not connected to service"))
         }
-        AuthKind::OAuth2(cfg) => {
-            match valid_access_token(conn, http, service.name(), &cfg, user_id).await {
-                Ok(t) => Some(t),
-                Err(ServiceError::NotConnected) => {
-                    return Err(http_err(StatusCode::NOT_FOUND, "Not connected to service"))
-                }
-                Err(e) => return Err(http_err(StatusCode::INTERNAL_SERVER_ERROR, &e.to_string())),
-            }
-        }
+        Err(e) => return Err(http_err(StatusCode::INTERNAL_SERVER_ERROR, &e.to_string())),
     };
     Ok(ServiceCtx { user_id, access_token, http: http.clone() })
 }

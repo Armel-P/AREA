@@ -34,7 +34,7 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
         health::health,
         user::delete, user::update_map, user::get_map,
         widget::connect_service, widget::connect_callback, widget::is_connected, widget::disconnect_service,
-        widget::get_catalog, widget::get_widget, widget::get_catalog_free, widget::get_widget_free
+        widget::get_catalog, widget::get_widget
     ),
     components(
         schemas(
