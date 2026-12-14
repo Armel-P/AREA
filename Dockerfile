@@ -4,7 +4,7 @@ WORKDIR /app/web
 
 COPY web/package*.json ./
 
-RUN npm i
+RUN npm ci
 
 COPY web/ .
 
