@@ -18,6 +18,43 @@
   --on-accent: #f3eefa;
 }
 
+[data-theme='dark'] {
+  --accent-text: #b794f0;
+  --border: #77718a;
+  --error: #f07a7e;
+}
+
+[data-theme='dark'] :is(
+  .eyebrow,
+  .hero h1 strong,
+  .text-link,
+  .sign-in-link:hover
+) {
+  color: var(--accent-text);
+}
+
+[data-theme='dark'] .text-link:hover {
+  color: var(--text);
+}
+
+[data-theme='dark'] .auth-card input:focus {
+  outline-color: var(--accent-text);
+}
+
+[data-theme='dark'] .field :is(select, input):focus {
+  border-color: var(--accent-text);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-text) 35%, transparent);
+}
+
+[data-theme='dark'] :is(.btn-danger, .delete-btn) {
+  background: #b8363b;
+  color: #fff;
+}
+
+[data-theme='dark'] .temp-min {
+  opacity: 0.7;
+}
+
 [data-theme='light'] {
   color-scheme: light;
   --accent-soft: #f0dfc8;
@@ -48,7 +85,7 @@
   opacity: 0.8;
 }
 
-[data-theme='light'] .state.error {
+:is([data-theme='light'], [data-theme='dark']) .state.error {
   opacity: 1;
 }
 
