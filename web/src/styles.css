@@ -20,14 +20,40 @@
 
 [data-theme='light'] {
   color-scheme: light;
-  --bg-top: #f0c896;
-  --bg-bottom: #e6dccd;
-  --card: #ebebeb;
-  --text: #3c3228;
-  --accent: #d2aa78;
-  --accent-hover: #c8a06e;
-  --error: #be4b41;
-  --on-accent: #3c3228;
+  --accent-soft: #f0dfc8;
+  --text-muted: color-mix(in srgb, var(--text) 75%, transparent);
+  --border: #8a7660;
+  --bg-top: #f5dfbd;
+  --bg-bottom: #f3ebdf;
+  --card: #fffdf9;
+  --text: #2a2018;
+  --accent: #7d4a12;
+  --accent-hover: #633808;
+  --error: #a32a22;
+  --on-accent: #fff;
+}
+
+[data-theme='light'] :is(
+  .country,
+  .unit,
+  .date,
+  .condition,
+  .precipitation,
+  .temp-min,
+  .state,
+  .track-count,
+  .track-artist,
+  .track-duration
+) {
+  opacity: 0.8;
+}
+
+[data-theme='light'] .state.error {
+  opacity: 1;
+}
+
+[data-theme='light'] .theme-thumb {
+  border: 1px solid #5f6370;
 }
 
 [data-theme='kermit'] {
