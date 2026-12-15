@@ -26,13 +26,13 @@ function AppLayout() {
       return 'dark';
     }
   });
-  const nextTheme = theme === 'dark' ? 'light' : 'dark';
+  const nextTheme = theme === 'dark' ? startupTheme ?? 'light' : 'dark';
   const isDashboard = location.pathname === '/dashboard' || location.pathname === '/demo';
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     try {
-      if (theme !== startupTheme) localStorage.setItem('theme', theme);
+      if (!startupTheme) localStorage.setItem('theme', theme);
     } catch {
     }
     const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
