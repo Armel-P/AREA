@@ -1,12 +1,12 @@
 # Accessibility Audit — AREA
 
-Target: WCAG 2.1 level AA · Audit dates: 2026-12-18 (simulated browser) and 2026-12-19 (Firefox) · Audited version: first pass on `d6c2ee9`, second pass and Firefox tests after the fixes in section 5 (branch `feat/connexion`)
+Target: WCAG 2.1 level AA · Audit dates: 2026-12-18 (simulated browser) and 2026-12-19 (Firefox) · Audited version: first pass on `d6c2ee9`, second pass and Firefox tests after the fixes in section 5, except the live messages fix (4.1.3), which was added afterwards (branch `feat/connexion`)
 
 ## 1. Summary
 
 | Client | Status |
 | --- | --- |
-| Web | **Not yet AA.** Measured colour contrasts pass in all four themes. In Firefox, axe, keyboard, zoom and narrow-width checks found no problem on the screens tested. Two issues remain open (section 5), and the screens that need a connected SoundCloud account are still to be tested in a browser (section 6). |
+| Web | **Not yet AA.** Measured colour contrasts pass in all four themes. In Firefox, axe, keyboard, zoom and narrow-width checks found no problem on the screens tested. One issue remains open (section 5), and the screens that need a connected SoundCloud account are still to be tested in a browser (section 6). |
 | Mobile (Android) | **Not audited.** The client does not exist in the repository yet. |
 
 ## 2. Method and tools
@@ -81,7 +81,7 @@ axe could not conclude on some rules in jsdom, including the main landmark, the 
 
 ## 5. Issues found
 
-### Fixed after the first pass
+### Fixed
 
 | Problem | WCAG criterion | Fix |
 | --- | --- | --- |
@@ -89,13 +89,13 @@ axe could not conclude on some rules in jsdom, including the main landmark, the 
 | Focus did not move into the dialogs and Escape did not close them | 2.4.3 (A) for focus | Native modal `<dialog>`, shared by both dialogs, in `web/src/dialogs/Modal.tsx` |
 | Every screen had the same title, "AREA" | 2.4.2 (A) | Title set for each route, in `web/src/layout/AppLayout.tsx` |
 | The dashboard had no main landmark or level-one heading, and the login and register pages started at heading level two | Best practice | `<main>` and `<h1>` added, in `web/src/dashboard/DashboardPage.tsx` and `web/src/pages/AuthPage.tsx` |
+| Field errors on the login and register pages, and loading, status and error messages in the dialogs, widgets and profile page, were not exposed as live messages to screen readers. Found by reading the code; axe did not report it | 4.1.3 (AA) | `role="alert"` on errors and `role="status"` on loading and status messages, in `web/src/pages/`, `web/src/dialogs/` and `web/src/widgets/WidgetPanel.tsx`. Roles checked in jsdom on most of these screens; announcement not yet confirmed with a screen reader |
 
 ### Not fixed
 
 | Problem | WCAG criterion | Why | Planned fix |
 | --- | --- | --- | --- |
 | Widgets can only be moved and resized with the mouse, in `web/src/dashboard/DashboardCanvas.tsx` | 2.1.1 (A) | Needs new controls in the interface, unlike the other fixes | Add position and size controls to "Modify widget" |
-| Field errors on the login and register pages, and loading messages in the dialogs and widgets, are not announced to screen readers. Found by reading the code; axe does not report it | 4.1.3 (AA) | Found at the end of the audit | Add `role="alert"` or `role="status"` to these messages, in `web/src/pages/AuthPage.tsx`, `web/src/dialogs/` and `web/src/widgets/WidgetPanel.tsx` |
 
 ## 6. Tests in a real browser
 
