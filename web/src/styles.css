@@ -70,7 +70,7 @@
   --on-accent: #fff;
 }
 
-[data-theme='light'] :is(
+:is([data-theme='light'], [data-theme='kermit'], [data-theme='go']) :is(
   .country,
   .unit,
   .date,
@@ -85,35 +85,37 @@
   opacity: 0.8;
 }
 
-:is([data-theme='light'], [data-theme='dark']) .state.error {
-  opacity: 1;
-}
-
-[data-theme='light'] .theme-thumb {
+:is([data-theme='light'], [data-theme='kermit'], [data-theme='go']) :is(.theme-track, .theme-thumb) {
   border: 1px solid #5f6370;
 }
 
 [data-theme='kermit'] {
   color-scheme: light;
+  --accent-soft: #cfe5c0;
+  --text-muted: color-mix(in srgb, var(--text) 80%, transparent);
+  --border: #527456;
   --bg-top: #b9d9a4;
   --bg-bottom: #e3f0d8;
   --card: #f3f7ec;
   --text: #173d25;
-  --accent: #2e783b;
-  --accent-hover: #205d2d;
-  --error: #b63b3b;
+  --accent: #23632f;
+  --accent-hover: #194d23;
+  --error: #982626;
   --on-accent: #fff;
 }
 
 [data-theme='go'] {
   color-scheme: light;
+  --accent-soft: #c3bf62;
+  --text-muted: color-mix(in srgb, var(--text) 75%, transparent);
+  --border: #5c5a1b;
   --bg-top: #b9b457;
   --bg-bottom: #c9c66f;
   --card: #d8d58c;
   --text: #000;
-  --accent: #434f01;
-  --accent-hover: #303900;
-  --error: #860e0e;
+  --accent: #3a4501;
+  --accent-hover: #293100;
+  --error: #7a0c0c;
   --on-accent: #fff;
 }
 
@@ -1120,6 +1122,7 @@ select {
 
 .state.error {
   color: var(--error);
+  opacity: 1;
 }
 
 .playlist-header {
