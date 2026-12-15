@@ -9,28 +9,31 @@ import { ProfilePage } from '../pages/ProfilePage';
 import { GuestRoute, ProtectedRoute } from '../routing/RouteGuards';
 
 type Theme = 'dark' | 'light' | 'kermit' | 'go';
-const themes: Theme[] = ['dark', 'light', 'kermit', 'go'];
+
+const startupTheme = (['kermit', 'go'] as const).find(
+  (name) => name === import.meta.env.VITE_THEME,
+);
 
 function AppLayout() {
   const auth = useAuth();
   const ui = useDashboardUi();
   const location = useLocation();
   const [theme, setTheme] = useState<Theme>(() => {
+    if (startupTheme) return startupTheme;
     try {
-      const saved = localStorage.getItem('theme');
-      return themes.includes(saved as Theme) ? (saved as Theme) : 'dark';
+      return localStorage.getItem('theme') === 'light' ? 'light' : 'dark';
     } catch {
       return 'dark';
     }
   });
+  const nextTheme = theme === 'dark' ? 'light' : 'dark';
   const isDashboard = location.pathname === '/dashboard' || location.pathname === '/demo';
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     try {
-      localStorage.setItem('theme', theme);
+      if (theme !== startupTheme) localStorage.setItem('theme', theme);
     } catch {
-      // Theme persistence is optional when storage is unavailable.
     }
     const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
     if (icon) icon.href = theme === 'kermit' ? 'kermit.ico' : 'dashboard.ico';
@@ -50,18 +53,25 @@ function AppLayout() {
               + Add widget
             </button>
           )}
-          <div className="theme-selector">
-            <select
-              aria-label="Select theme"
-              value={theme}
-              onChange={(event) => setTheme(event.target.value as Theme)}
-            >
-              <option value="dark">Dark</option>
-              <option value="light">Light</option>
-              <option value="kermit">Kermit</option>
-              <option value="go">Go</option>
-            </select>
-          </div>
+          <button
+            type="button"
+            role="switch"
+            className="theme-toggle"
+            aria-checked={theme === 'dark'}
+            aria-label="Dark theme"
+            title={`Switch to ${nextTheme} theme`}
+            onClick={() => setTheme(nextTheme)}
+          >
+            <svg className="theme-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4.5" />
+              <path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" />
+            </svg>
+            <span className="theme-track"><span className="theme-thumb" /></span>
+            <svg className="theme-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M19 15.5A8.5 8.5 0 1 1 10.5 4a7 7 0 0 0 8.5 11.5z" />
+              <path d="M17.5 3v4M15.5 5h4M20.5 9v2M19.5 10h2" />
+            </svg>
+          </button>
           {auth.user && (
             <Link to="/profile" className="account">
               <span className="avatar">{auth.user.name[0] ?? '?'}</span>

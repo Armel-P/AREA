@@ -107,6 +107,15 @@ Build and start the application:
 
 This builds the frontend and backend Docker images and starts the services using Docker Compose.
 
+The interface has a dark/light toggle. Two extra themes can be enabled at start-up:
+
+```bash
+./run --kermit
+./run --go
+```
+
+Run `./run` without a flag to go back to the standard themes.
+
 ### 5. Access the services
 
 | Service | URL |
