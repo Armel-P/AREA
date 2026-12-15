@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { apiRequest } from '../api';
 import { ALL_SERVICES, ALL_WIDGETS, FREE_SERVICES, FREE_WIDGETS } from '../widgetRegistry';
 import type { ServiceDefinition, WidgetInstance } from '../types';
+import { Modal } from './Modal';
 import { WidgetConfigForm, type WidgetConfig } from './WidgetConfigForm';
 
 function AddWidgetDialog({
@@ -91,55 +92,49 @@ function AddWidgetDialog({
   }
 
   return (
-    <div className="modal-backdrop" onMouseDown={(event) => {
-      if (event.target === event.currentTarget) onClose();
-    }}>
-      <section className="widget-dialog" role="dialog" aria-modal="true" aria-labelledby="add-widget-title">
-        <div className="dialog-body">
-          <h2 className="dialog-title" id="add-widget-title">Add widget</h2>
-          {catalogError && <p className="error" role="alert">{catalogError}</p>}
-          {!catalog ? <p className="hint">Loading services...</p> : (
-            <>
-              <label className="field">
-                <span className="field-label">Service</span>
-                <select
-                  value={serviceName}
-                  disabled={catalog.length === 0}
-                  onChange={(event) => {
-                    setServiceName(event.target.value);
-                    setWidgetId('');
-                    setConfig(null);
-                  }}
-                >
-                  <option value="">Choose a service</option>
-                  {catalog.map((service) => <option value={service.name} key={service.name}>{service.label}</option>)}
-                </select>
-                {catalog.length === 0 && <small className="error">No service available.</small>}
-              </label>
-              <label className="field">
-                <span className="field-label">Widget</span>
-                <select value={widgetId} disabled={!selectedService} onChange={(event) => selectWidget(event.target.value)}>
-                  <option value="">Choose a widget</option>
-                  {widgets.map((widget) => <option value={widget.id} key={widget.id}>{widget.name}</option>)}
-                </select>
-                {selectedWidget && <small>{selectedWidget.description}</small>}
-              </label>
-              {selectedWidget && config && (
-                <WidgetConfigForm
-                  widget={selectedWidget}
-                  initialConfig={config}
-                  onChange={setConfig}
-                />
-              )}
-            </>
+    <Modal labelledBy="add-widget-title" onClose={onClose}>
+      <h2 className="dialog-title" id="add-widget-title">Add widget</h2>
+      {catalogError && <p className="error" role="alert">{catalogError}</p>}
+      {!catalog ? <p className="hint">Loading services...</p> : (
+        <>
+          <label className="field">
+            <span className="field-label">Service</span>
+            <select
+              value={serviceName}
+              disabled={catalog.length === 0}
+              onChange={(event) => {
+                setServiceName(event.target.value);
+                setWidgetId('');
+                setConfig(null);
+              }}
+            >
+              <option value="">Choose a service</option>
+              {catalog.map((service) => <option value={service.name} key={service.name}>{service.label}</option>)}
+            </select>
+            {catalog.length === 0 && <small className="error">No service available.</small>}
+          </label>
+          <label className="field">
+            <span className="field-label">Widget</span>
+            <select value={widgetId} disabled={!selectedService} onChange={(event) => selectWidget(event.target.value)}>
+              <option value="">Choose a widget</option>
+              {widgets.map((widget) => <option value={widget.id} key={widget.id}>{widget.name}</option>)}
+            </select>
+            {selectedWidget && <small>{selectedWidget.description}</small>}
+          </label>
+          {selectedWidget && config && (
+            <WidgetConfigForm
+              widget={selectedWidget}
+              initialConfig={config}
+              onChange={setConfig}
+            />
           )}
-          <div className="actions">
-            <button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button>
-            <button type="button" className="btn btn-primary" disabled={!selectedWidget || !config} onClick={add}>Add</button>
-          </div>
-        </div>
-      </section>
-    </div>
+        </>
+      )}
+      <div className="actions">
+        <button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button>
+        <button type="button" className="btn btn-primary" disabled={!selectedWidget || !config} onClick={add}>Add</button>
+      </div>
+    </Modal>
   );
 }
 

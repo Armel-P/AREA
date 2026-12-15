@@ -62,13 +62,13 @@ function AuthPage({ mode }: AuthPageProps) {
     <main className="auth-page">
       {sentTo ? (
         <section className="auth-card">
-          <h2>Check your inbox</h2>
+          <h1>Check your inbox</h1>
           <p>We sent a confirmation link to {sentTo}. It expires in 5 minutes.</p>
           <Link to="/login">Back to login</Link>
         </section>
       ) : (
         <form className="auth-card" onSubmit={submit} noValidate>
-          <h2>{isRegister ? 'Create account' : 'Welcome back'}</h2>
+          <h1>{isRegister ? 'Create account' : 'Welcome back'}</h1>
           {isRegister && (
             <label>
               Name

@@ -14,6 +14,14 @@ const startupTheme = (['kermit', 'go'] as const).find(
   (name) => name === import.meta.env.VITE_THEME,
 );
 
+const pageTitles: Record<string, string> = {
+  '/login': 'Log in',
+  '/register': 'Create account',
+  '/demo': 'Demo',
+  '/dashboard': 'Dashboard',
+  '/profile': 'Profile',
+};
+
 function AppLayout() {
   const auth = useAuth();
   const ui = useDashboardUi();
@@ -38,6 +46,11 @@ function AppLayout() {
     const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
     if (icon) icon.href = theme === 'kermit' ? 'kermit.ico' : 'dashboard.ico';
   }, [theme]);
+
+  useEffect(() => {
+    const title = pageTitles[location.pathname];
+    document.title = title ? `${title} - AREA` : 'AREA';
+  }, [location.pathname]);
 
   useEffect(() => {
     ui.setAddOpen(false);
