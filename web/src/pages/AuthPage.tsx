@@ -63,7 +63,7 @@ function AuthPage({ mode }: AuthPageProps) {
       {sentTo ? (
         <section className="auth-card">
           <h1>Check your inbox</h1>
-          <p>We sent a confirmation link to {sentTo}. It expires in 5 minutes.</p>
+          <p role="status">We sent a confirmation link to {sentTo}. It expires in 5 minutes.</p>
           <Link to="/login">Back to login</Link>
         </section>
       ) : (
@@ -79,7 +79,7 @@ function AuthPage({ mode }: AuthPageProps) {
                 onBlur={() => setTouched((value) => ({ ...value, name: true }))}
                 onChange={(event) => setName(event.target.value)}
               />
-              {touched.name && errors.name && <span className="error">{errors.name}</span>}
+              {touched.name && errors.name && <span className="error" role="alert">{errors.name}</span>}
             </label>
           )}
           <label>
@@ -91,7 +91,7 @@ function AuthPage({ mode }: AuthPageProps) {
               onBlur={() => setTouched((value) => ({ ...value, email: true }))}
               onChange={(event) => setEmail(event.target.value)}
             />
-            {touched.email && errors.email && <span className="error">{errors.email}</span>}
+            {touched.email && errors.email && <span className="error" role="alert">{errors.email}</span>}
           </label>
           <label>
             Password
@@ -102,7 +102,7 @@ function AuthPage({ mode }: AuthPageProps) {
               onBlur={() => setTouched((value) => ({ ...value, password: true }))}
               onChange={(event) => setPassword(event.target.value)}
             />
-            {touched.password && errors.password && <span className="error">{errors.password}</span>}
+            {touched.password && errors.password && <span className="error" role="alert">{errors.password}</span>}
           </label>
           {isRegister && (
             <label>
@@ -115,7 +115,7 @@ function AuthPage({ mode }: AuthPageProps) {
                 onChange={(event) => setConfirmPassword(event.target.value)}
               />
               {touched.confirmPassword && errors.confirmPassword && (
-                <span className="error">{errors.confirmPassword}</span>
+                <span className="error" role="alert">{errors.confirmPassword}</span>
               )}
             </label>
           )}

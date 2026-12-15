@@ -95,7 +95,7 @@ function AddWidgetDialog({
     <Modal labelledBy="add-widget-title" onClose={onClose}>
       <h2 className="dialog-title" id="add-widget-title">Add widget</h2>
       {catalogError && <p className="error" role="alert">{catalogError}</p>}
-      {!catalog ? <p className="hint">Loading services...</p> : (
+      {!catalog ? <p className="hint" role="status">Loading services...</p> : (
         <>
           <label className="field">
             <span className="field-label">Service</span>
@@ -111,7 +111,7 @@ function AddWidgetDialog({
               <option value="">Choose a service</option>
               {catalog.map((service) => <option value={service.name} key={service.name}>{service.label}</option>)}
             </select>
-            {catalog.length === 0 && <small className="error">No service available.</small>}
+            {catalog.length === 0 && <small className="error" role="status">No service available.</small>}
           </label>
           <label className="field">
             <span className="field-label">Widget</span>

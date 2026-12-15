@@ -61,10 +61,10 @@ function ModifyWidgetDialog({
         <h2 className="dialog-title" id="modify-widget-title">Modify widget</h2>
         <button type="button" className="btn btn-danger dialog-icon-btn" aria-label="Delete widget" onClick={() => onDelete(widget.uid)}>×</button>
       </div>
-      {!catalog ? <p className="hint">Loading widget settings...</p> : definition ? (
+      {!catalog ? <p className="hint" role="status">Loading widget settings...</p> : definition ? (
         <WidgetConfigForm widget={definition} initialConfig={config} onChange={setConfig} />
       ) : (
-        <p className="error">This widget configuration is no longer available.</p>
+        <p className="error" role="alert">This widget configuration is no longer available.</p>
       )}
       <div className="actions">
         <button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button>

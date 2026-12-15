@@ -79,9 +79,9 @@ function WidgetPanel({
       <section className="weather-widget">
         {handle('Current weather')}
         {loading && !weather ? (
-          <div className="state">Loading weather...</div>
+          <div className="state" role="status">Loading weather...</div>
         ) : error && !weather ? (
-          <div className="state error">{error}</div>
+          <div className="state error" role="alert">{error}</div>
         ) : weather ? (
           <>
             <div className="weather-main">
@@ -106,7 +106,7 @@ function WidgetPanel({
                 <span className="value">{Math.round(weather.wind_kmh)} km/h</span>
               </div>
             </div>
-            {error && <div className="refresh-error">{error} Showing the last loaded data.</div>}
+            {error && <div className="refresh-error" role="alert">{error} Showing the last loaded data.</div>}
           </>
         ) : null}
       </section>
@@ -119,15 +119,15 @@ function WidgetPanel({
       <section className="forecast-widget">
         {handle(forecast?.place.name || 'Weather forecast')}
         {loading && !forecast ? (
-          <div className="state">Loading forecast...</div>
+          <div className="state" role="status">Loading forecast...</div>
         ) : error && !forecast ? (
-          <div className="state error">{error}</div>
+          <div className="state error" role="alert">{error}</div>
         ) : forecast ? (
           <>
             {forecast.place.country && (
               <span className="country forecast-country">{forecast.place.country}</span>
             )}
-            {error && <div className="refresh-error">{error} Showing the last loaded forecast.</div>}
+            {error && <div className="refresh-error" role="alert">{error} Showing the last loaded forecast.</div>}
             <div className="forecast-grid">
               {forecast.days.map((day) => (
                 <div className="forecast-day" key={day.date}>
@@ -176,9 +176,9 @@ function WidgetPanel({
           <button type="button" className="settings-button" aria-label="Modify widget" onClick={onModify}>⚙</button>
         </div>
         {loading && !playlist ? (
-          <div className="state">Loading playlist...</div>
+          <div className="state" role="status">Loading playlist...</div>
         ) : error && !playlist ? (
-          <div className="state error">{error}</div>
+          <div className="state error" role="alert">{error}</div>
         ) : playlist ? (
           <>
             {embed && (
@@ -191,7 +191,7 @@ function WidgetPanel({
                 referrerPolicy="strict-origin-when-cross-origin"
               />
             )}
-            {error && <div className="refresh-error">{error} Showing the last loaded playlist.</div>}
+            {error && <div className="refresh-error" role="alert">{error} Showing the last loaded playlist.</div>}
             {playlist.tracks.length === 0 ? (
               <div className="state">This playlist has no tracks.</div>
             ) : (
