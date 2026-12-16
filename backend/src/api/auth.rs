@@ -7,23 +7,21 @@ use jsonwebtoken::EncodingKey;
 use diesel::result::{DatabaseErrorKind, Error};
 
 use crate::{
-    db::DbPool,
-    mailer::Mailer,
-    constants::{REFRESH_TOKEN_LIFETIME_DAYS, SIGNUP_TTL, API_URL, FRONT_URL},
-    password::{gen_token, hash_token, hash_password, verify_password, gen_jwt},
-    structs::{
-        db::{User},
-        requests::{MessageResponse, UserInfo, RegisterRequest, VerifyRequest,
-                   LoginRequest, LoginResponse, JwtResponse, DisconnectResponse},
-        oauth::{PendingSignups, PendingSignup}
-        },
-    middleware::{jwt_auth},
+    constants::{API_URL, FRONT_URL, REFRESH_TOKEN_LIFETIME_DAYS, SIGNUP_TTL},
+    db::DbPool, mailer::Mailer, middleware::jwt_auth,
+    password::{gen_jwt, gen_token, hash_password, hash_token, verify_password},
     queries::{
-        users::{insert_user, find_user_by_id, find_user_by_mail},
-        refresh_tokens::{insert_refresh_token, delete_refresh_token, find_refresh_token}
+        refresh_tokens::{delete_refresh_token, find_refresh_token, insert_refresh_token},
+        users::{find_user_by_id, find_user_by_mail, insert_user}
     },
-    utils::{http_err, build_refresh_token_cookie, remove_refresh_token_cookie},
-    services::oauth::random_string
+    services::oauth::random_string,
+    structs::{
+        db::User,
+        oauth::{PendingSignup, PendingSignups},
+        requests::{DisconnectResponse, JwtResponse, LoginRequest, LoginResponse,
+            MessageResponse, RegisterRequest, UserInfo, VerifyRequest}
+    },
+    utils::{build_refresh_token_cookie, http_err, remove_refresh_token_cookie}
 };
 
 #[utoipa::path(
@@ -123,7 +121,7 @@ pub async fn verify(
     };
 
     HttpResponse::Found()
-        .insert_header((header::LOCATION, format!("{FRONT_URL}/dashboard")))
+        .insert_header((header::LOCATION, format!("{FRONT_URL}/area")))
         .cookie(build_refresh_token_cookie(refresh_token.id, token))
         .finish()
 }
@@ -135,7 +133,7 @@ pub async fn verify(
     responses(
         (status = 200, description = "Successfully login", content_type = "application/json", body = LoginResponse),
         (status = 404, description = "User not found", content_type = "application/json", body = MessageResponse),
-        (status = 401, description = "Wrong password", content_type = "application/json", body = MessageResponse),
+        (status = 401, description = "Wrong password or block account", content_type = "application/json", body = MessageResponse),
         (status = 500, description = "Internal server error", content_type = "application/json", body = MessageResponse)
     )
 )]
@@ -156,7 +154,11 @@ pub async fn login(
         Err(_) => return http_err(StatusCode::INTERNAL_SERVER_ERROR, "Failed to fetch user")
     };
 
-    return match verify_password(&body.password, &user.password_hash) {
+    if user.active == false {
+        return http_err(StatusCode::UNAUTHORIZED, "User is blocked");
+    }
+
+    match verify_password(&body.password, &user.password_hash) {
         Ok(()) => {
             let token = gen_token();
 
@@ -176,8 +178,9 @@ pub async fn login(
                 access_token: jwt,
                 user: UserInfo {
                     id: user.id,
+                    admin_level: user.admin_level,
                     mail: user.mail,
-                    name: user.name,
+                    name: user.name
                 },
             })
         },
@@ -191,7 +194,7 @@ pub async fn login(
     responses(
         (status = 200, description = "Successfully generated new access token", content_type = "application/json", body = JwtResponse),
         (status = 400, description = "Wrong refresh token format", content_type = "application/json", body = MessageResponse),
-        (status = 401, description = "Invalid or expired refresh token", content_type = "application/json", body = MessageResponse),
+        (status = 401, description = "Invalid or expired refresh token or block account", content_type = "application/json", body = MessageResponse),
         (status = 404, description = "Missing refresh token", content_type = "application/json", body = MessageResponse),
         (status = 500, description = "Internal server error", content_type = "application/json", body = MessageResponse)
     )
@@ -234,6 +237,10 @@ pub async fn get_jwt(
         Err(_) => return http_err(StatusCode::INTERNAL_SERVER_ERROR, "Failed to fetch user")
     };
 
+    if user.active == false {
+        return http_err(StatusCode::UNAUTHORIZED, "User is blocked");
+    }
+
     if refresh_token.created_at + chrono::Duration::days(REFRESH_TOKEN_LIFETIME_DAYS) < Utc::now() {
         if let Err(_) = delete_refresh_token(&mut conn, token_id).await {
             return http_err(StatusCode::INTERNAL_SERVER_ERROR, "Failed to delete expired refresh token");
@@ -253,8 +260,9 @@ pub async fn get_jwt(
         access_token: jwt,
         user: UserInfo {
             id: user.id,
+            admin_level: user.admin_level,
             mail: user.mail,
-            name: user.name,
+            name: user.name
         },
     })
 }

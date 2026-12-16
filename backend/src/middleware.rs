@@ -10,8 +10,7 @@ use jsonwebtoken::{DecodingKey};
 use uuid::Uuid;
 
 use crate::{
-    password::verify_jwt,
-    structs::encrypt::{Claims}
+    password::{Claims, verify_jwt}
 };
 
 pub async fn jwt_auth<B: MessageBody + 'static>(
@@ -40,7 +39,7 @@ pub async fn jwt_auth<B: MessageBody + 'static>(
  
     let claims: Claims = match verify_jwt(token, &DecodingKey::from_secret(secret.as_ref())) {
         Ok(claims) => claims,
-        Err(_) => return Err(ErrorUnauthorized("Wrong JWT he"))
+        Err(_) => return Err(ErrorUnauthorized("Wrong JWT"))
     };
 
     let token_id = match Uuid::parse_str(claims.sub.as_str()) {

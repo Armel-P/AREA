@@ -1,7 +1,11 @@
 [package]
-name = "dashboard"
+name = "area"
 version = "0.1.0"
 edition = "2024"
+
+[[bin]]
+name = "hash_password"
+path = "src/bin/hash_password.rs"
 
 [dependencies]
 # Dotenv
@@ -64,4 +68,5 @@ sha2 = "0.11.0"
 base64 = "0.22"
 aes-gcm = "0.10"
 
+# Queue
 dashmap = "6.2.1"

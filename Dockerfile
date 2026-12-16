@@ -31,8 +31,8 @@ RUN apt-get update \
   && rm -rf /var/lib/apt/lists/*
 
 COPY --from=builder \
-  /app/backend/target/release/dashboard \
-  /usr/local/bin/dashboard
+  /app/backend/target/release/area \
+  /usr/local/bin/area
 
 COPY --from=frontend \
   /app/web/dist \
@@ -42,4 +42,4 @@ ENV RUST_LOG=info
 
 EXPOSE 8080
 
-CMD ["dashboard"]
+CMD ["area"]

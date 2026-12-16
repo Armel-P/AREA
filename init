@@ -1,0 +1,15 @@
+#!/bin/bash
+set -e
+
+set -a
+source .env
+set +a
+
+docker compose up -d --wait postgres
+
+cd backend/
+export DATABASE_URL="postgres://area:${POSTGRES_PASSWORD}@localhost:${DATABASE_PORT}/area"
+diesel migration run
+cd ..
+
+docker compose run --rm seed

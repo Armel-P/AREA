@@ -1,4 +1,4 @@
-use diesel::prelude::*;
+use diesel::{prelude::*, pg::Pg};
 use utoipa::ToSchema;
 use chrono::{DateTime, Utc};
 use serde_json::Value;
@@ -8,9 +8,11 @@ use crate::schema::{users, refresh_tokens, oauth_connections};
 
 #[derive(Debug, Clone, Queryable, Selectable, Insertable, ToSchema)]
 #[diesel(table_name = users)]
-#[diesel(check_for_backend(diesel::pg::Pg))]
+#[diesel(check_for_backend(Pg))]
 pub struct User {
     pub id: Uuid,
+    pub admin_level: bool,
+    pub active: bool,
     pub mail: String,
     pub name: String,
     pub password_hash: String,
@@ -20,7 +22,7 @@ pub struct User {
 
 #[derive(Debug, Clone, Queryable, Selectable, Insertable, ToSchema)]
 #[diesel(table_name = refresh_tokens)]
-#[diesel(check_for_backend(diesel::pg::Pg))]
+#[diesel(check_for_backend(Pg))]
 pub struct RefreshToken {
     pub id: Uuid,
     pub user_id: Uuid,
@@ -30,7 +32,7 @@ pub struct RefreshToken {
 
 #[derive(Debug, Clone, Queryable, Selectable, Insertable, ToSchema)]
 #[diesel(table_name = oauth_connections)]
-#[diesel(check_for_backend(diesel::pg::Pg))]
+#[diesel(check_for_backend(Pg))]
 pub struct OauthConnections {
     pub id: Uuid,
     pub user_id: Uuid,

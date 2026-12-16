@@ -3,7 +3,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: dashboard
+    container_name: area
     restart: unless-stopped
     ports:
       - ${SERVER_PORT}:${SERVER_PORT}
@@ -17,25 +17,49 @@ services:
 
   postgres:
     image: postgres:18
-    container_name: dashboard-postgres
+    container_name: area-postgres
     restart: unless-stopped
     ports:
       - ${DATABASE_PORT}:5432
     environment:
-      POSTGRES_USER: dashboard
+      POSTGRES_USER: area
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: dashboard
+      POSTGRES_DB: area
     volumes:
       - postgres_prod_data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -h localhost -U dashboard -d dashboard"]
+      test: ["CMD-SHELL", "pg_isready -h localhost -U area -d area"]
       interval: 5s
       timeout: 5s
       retries: 10
 
+  seed:
+    image: postgres:18
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGUSER: area
+      PGDATABASE: area
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      ADMIN_MAIL: ${ADMIN_MAIL}
+      ADMIN_NAME: ${ADMIN_NAME}
+      ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH}
+    volumes:
+      - ./seed.sql:/seed.sql:ro
+    entrypoint: ["/bin/sh", "-c"]
+    command: |
+      exec psql -v ON_ERROR_STOP=1 \
+        -v ADMIN_MAIL="$${ADMIN_MAIL}" \
+        -v ADMIN_NAME="$${ADMIN_NAME}" \
+        -v ADMIN_PASSWORD_HASH="$${ADMIN_PASSWORD_HASH}" \
+        -f /seed.sql
+    restart: "no"
+
   mailpit:
     image: axllent/mailpit
-    container_name: dashboard-mailpit
+    container_name: area-mailpit
     restart: unless-stopped
     ports:
       - ${MAILPIT_PORT}:${MAILPIT_PORT}

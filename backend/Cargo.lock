@@ -419,6 +419,47 @@ dependencies = [
 ]
 
 [[package]]
+name = "area"
+version = "0.1.0"
+dependencies = [
+ "actix",
+ "actix-files",
+ "actix-web",
+ "actix-ws",
+ "aes-gcm",
+ "anyhow",
+ "argon2",
+ "async-trait",
+ "base64 0.22.1",
+ "chrono",
+ "dashmap",
+ "diesel",
+ "diesel-async",
+ "diesel_migrations",
+ "dotenvy",
+ "env_logger",
+ "futures-util",
+ "hex",
+ "jsonwebtoken",
+ "lettre",
+ "log",
+ "openssl",
+ "password-hash",
+ "rand 0.9.5",
+ "rand_core 0.6.4",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sha2 0.11.0",
+ "thiserror",
+ "tokio",
+ "tracing",
+ "utoipa 6.0.0",
+ "utoipa-swagger-ui",
+ "uuid",
+]
+
+[[package]]
 name = "argon2"
 version = "0.5.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -893,47 +934,6 @@ dependencies = [
  "darling_core",
  "quote",
  "syn 2.0.119",
-]
-
-[[package]]
-name = "dashboard"
-version = "0.1.0"
-dependencies = [
- "actix",
- "actix-files",
- "actix-web",
- "actix-ws",
- "aes-gcm",
- "anyhow",
- "argon2",
- "async-trait",
- "base64 0.22.1",
- "chrono",
- "dashmap",
- "diesel",
- "diesel-async",
- "diesel_migrations",
- "dotenvy",
- "env_logger",
- "futures-util",
- "hex",
- "jsonwebtoken",
- "lettre",
- "log",
- "openssl",
- "password-hash",
- "rand 0.9.5",
- "rand_core 0.6.4",
- "reqwest",
- "serde",
- "serde_json",
- "sha2 0.11.0",
- "thiserror",
- "tokio",
- "tracing",
- "utoipa 6.0.0",
- "utoipa-swagger-ui",
- "uuid",
 ]
 
 [[package]]
