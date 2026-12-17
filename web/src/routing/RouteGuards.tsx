@@ -10,7 +10,7 @@ function AppLoading() {
 function GuestRoute({ children }: { children: ReactNode }) {
   const auth = useAuth();
   if (!auth.initialized) return <AppLoading />;
-  return auth.user ? <Navigate to="/dashboard" replace /> : children;
+  return auth.user ? <Navigate to="/actions" replace /> : children;
 }
 
 function ProtectedRoute({ children }: { children: ReactNode }) {
@@ -25,7 +25,7 @@ function ProtectedRoute({ children }: { children: ReactNode }) {
 function HomeRoute() {
   const auth = useAuth();
   if (!auth.initialized) return <AppLoading />;
-  return auth.user ? <Navigate to="/dashboard" replace /> : <HomePage />;
+  return auth.user ? <Navigate to="/actions" replace /> : <HomePage />;
 }
 
 export { AppLoading, GuestRoute, ProtectedRoute, HomeRoute };
