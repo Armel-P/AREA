@@ -1,4 +1,3 @@
-
 INSERT INTO users (
     id,
     admin_level,
