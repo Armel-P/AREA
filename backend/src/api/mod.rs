@@ -45,7 +45,7 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
             db::User, db::RefreshToken,
             requests::UserInfo, requests::UserInfoExt,
             requests::TokenResponse,
-            requests::MessageResponse, requests::BoolResponse,
+            requests::MessageResponse, requests::BoolResponse, requests::IntResponse,
             requests::RegisterRequest, requests::VerifyRequest,
             requests::LoginRequest, requests::LoginResponse,
             requests::JwtResponse, requests::DisconnectResponse,

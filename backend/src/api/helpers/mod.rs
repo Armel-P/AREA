@@ -27,15 +27,16 @@ pub async fn get_refresh_token(
 pub async fn admin_check(
     req: &HttpRequest,
     conn: &mut AsyncPgConnection
-) -> Result<(), HttpResponse<BoxBody>> {
+) -> Result<RefreshToken, HttpResponse<BoxBody>> {
     let refresh_token = match get_refresh_token(req, conn).await {
         Ok(token_struct) => token_struct,
         Err(http_err) => return Err(http_err)
     };
 
     match crate::queries::users::is_user_admin(conn, refresh_token.user_id).await {
-        Ok(true) => Ok(()),
+        Ok(true) => Ok(refresh_token),
         Ok(false) => Err(http_err(StatusCode::FORBIDDEN, "You are not an admin")),
         Err(_) => Err(http_err(StatusCode::INTERNAL_SERVER_ERROR, "Internal server error")),
     }
 }
+

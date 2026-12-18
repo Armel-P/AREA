@@ -1,4 +1,5 @@
-use actix_web::{HttpRequest, HttpResponse, Responder, http::StatusCode, web, get, patch, post};
+use actix_web::{HttpRequest, HttpResponse, Responder, http::StatusCode, middleware::from_fn,
+    web, get, patch, post};
 use uuid::Uuid;
 
 use crate::{
@@ -9,7 +10,8 @@ use crate::{
         is_user_admin, count_users, list_users, search_users
     },
     structs::requests::{BoolResponse, MessageResponse, IntResponse, UserRangeRequest, SearchUsersRequest, UserInfoExt},
-    utils::http_err
+    utils::http_err,
+    middleware::{jwt_auth}
 };
 
 #[utoipa::path(
@@ -263,6 +265,7 @@ pub async fn users_search(
 pub fn configure(cfg: &mut web::ServiceConfig) {
     cfg.service(
         web::scope("/admin")
+            .wrap(from_fn(jwt_auth))
             .service(is_admin)
             .service(is_active)
             .service(switch_active)
