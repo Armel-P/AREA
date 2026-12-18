@@ -49,11 +49,12 @@ services:
     volumes:
       - ./seed.sql:/seed.sql:ro
     entrypoint: ["/bin/sh", "-c"]
-    command: |
-      exec psql -v ON_ERROR_STOP=1 \
-        -v ADMIN_MAIL="$${ADMIN_MAIL}" \
-        -v ADMIN_NAME="$${ADMIN_NAME}" \
-        -v ADMIN_PASSWORD_HASH="$${ADMIN_PASSWORD_HASH}" \
+    command:
+      - >-
+        exec psql -v ON_ERROR_STOP=1
+        -v ADMIN_MAIL="$${ADMIN_MAIL}"
+        -v ADMIN_NAME="$${ADMIN_NAME}"
+        -v ADMIN_PASSWORD_HASH="$${ADMIN_PASSWORD_HASH}"
         -f /seed.sql
     restart: "no"
 

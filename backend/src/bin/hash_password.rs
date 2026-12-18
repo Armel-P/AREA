@@ -32,7 +32,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             }
 
             match hash_password(&password) {
-                Ok(hash) => println!("{}", hash.replace('$', "$$")),
+                Ok(hash) => println!("{}", hash),
                 Err(err) => return Err(format!("Failed to hash password: {}", err).into()),
             };
         }
