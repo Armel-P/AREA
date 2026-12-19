@@ -5,8 +5,16 @@ CREATE TABLE users (
   mail VARCHAR(255) NOT NULL UNIQUE,
   name VARCHAR(255) NOT NULL,
   password_hash TEXT NOT NULL,
-  dashboard_map JSONB,
   created_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE TABLE page_setups (
+  id UUID PRIMARY KEY,
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name VARCHAR(255) NOT NULL,
+  config JSONB NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL
 );
 
 CREATE TABLE refresh_tokens (

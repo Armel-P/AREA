@@ -72,20 +72,17 @@ pub type DisconnectResponse = MessageResponse;
 pub type DeleteResponse = MessageResponse;
 
 #[derive(Deserialize, ToSchema)]
-pub struct UpdateMapRequest {
-    pub map: Value
+pub struct SavePageSetupRequest {
+    /// Omit to create a new setup; provide an existing ID to update it.
+    pub id: Option<Uuid>,
+    pub name: String,
+    /// JSON graph containing Act/React nodes and their links.
+    pub config: Value,
 }
-pub type UpdateMapResponse = MessageResponse;
 
 #[derive(Deserialize, IntoParams)]
 pub struct ServiceUrlInfo {
     pub service: String,
-}
-
-#[derive(Deserialize, IntoParams)]
-pub struct GetWidgetUrlInfo {
-    pub service: String,
-    pub widget_id: String
 }
 
 #[derive(Deserialize)]

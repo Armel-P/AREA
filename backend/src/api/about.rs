@@ -4,7 +4,7 @@ use serde_json::json;
 use chrono::Utc;
 
 use crate::{
-    services::registery::Registry,
+    services::registry::Registry,
 };
 
 #[utoipa::path(
