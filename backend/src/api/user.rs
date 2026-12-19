@@ -4,6 +4,7 @@ use uuid::Uuid;
 
 use crate::{
     db::DbPool,
+    services::{manager::ServiceManager, registry::Registry, traits::ServiceError},
     structs::{
         db::{PageSetup, PageSetupSummary},
         requests::{MessageResponse, DeleteResponse, SavePageSetupRequest},
@@ -196,6 +197,80 @@ pub async fn get_page_setups_route(
     match get_page_setups(&mut conn, refresh_token.user_id).await {
         Ok(setups) => HttpResponse::Ok().json(setups),
         Err(_) => http_err(StatusCode::INTERNAL_SERVER_ERROR, "Failed to fetch page setups"),
+    }
+}
+
+#[utoipa::path(
+    post,
+    path = "/api/user/page-setup/{id}/activate",
+    params(("id" = Uuid, Path, description = "Page setup ID")),
+    responses(
+        (status = 200, description = "Page setup activated", body = MessageResponse),
+        (status = 400, body = MessageResponse), (status = 404, body = MessageResponse)
+    ),
+    security(("bearer_auth" = []))
+)]
+#[post("/{id}/activate")]
+pub async fn activate_page_setup_route(
+    id: web::Path<Uuid>, req: HttpRequest, db: web::Data<DbPool>,
+    manager: web::Data<ServiceManager>, registry: web::Data<Registry>, http: web::Data<reqwest::Client>,
+) -> impl Responder {
+    let mut conn = match db.get().await {
+        Ok(c) => c,
+        Err(_) => return http_err(StatusCode::INTERNAL_SERVER_ERROR, "Failed to connect to database")
+    };
+    let auth = match get_refresh_token(&req, &mut conn).await {
+        Ok(t) => t,
+        Err(e) => return e
+    };
+    let setup = match get_page_setup(&mut conn, auth.user_id, id.into_inner()).await {
+        Ok(setup) => setup,
+        Err(diesel::result::Error::NotFound) => return http_err(StatusCode::NOT_FOUND, "Page setup not found"),
+        Err(_) => return http_err(StatusCode::INTERNAL_SERVER_ERROR, "Failed to fetch page setup"),
+    };
+    match manager.activate(setup, db.get_ref().clone(), registry.get_ref().clone(), http.get_ref().clone()).await {
+        Ok(()) => HttpResponse::Ok().json(MessageResponse { message: "Page setup activated".into() }),
+        Err(ServiceError::AlreadyActive) => http_err(StatusCode::CONFLICT, "Page setup is already active"),
+        Err(ServiceError::NotConnected) => http_err(StatusCode::CONFLICT, "A required provider is not connected"),
+        Err(ServiceError::Internal(message)) => http_err(StatusCode::INTERNAL_SERVER_ERROR, &message),
+        Err(ServiceError::Http(error)) => http_err(StatusCode::BAD_GATEWAY, &error.to_string()),
+        Err(ServiceError::Upstream(message)) => http_err(StatusCode::BAD_GATEWAY, &message),
+        Err(error) => http_err(StatusCode::BAD_REQUEST, &error.to_string()),
+    }
+}
+
+#[utoipa::path(
+    post,
+    path = "/api/user/page-setup/{id}/deactivate",
+    params(("id" = Uuid, Path, description = "Page setup ID")),
+    responses(
+        (status = 200, description = "Page setup deactivated", body = MessageResponse),
+        (status = 404, body = MessageResponse)
+    ),
+    security(("bearer_auth" = []))
+)]
+#[post("/{id}/deactivate")]
+pub async fn deactivate_page_setup_route(
+    id: web::Path<Uuid>, req: HttpRequest, db: web::Data<DbPool>, manager: web::Data<ServiceManager>,
+) -> impl Responder {
+    let mut conn = match db.get().await {
+        Ok(c) => c,
+        Err(_) => return http_err(StatusCode::INTERNAL_SERVER_ERROR, "Failed to connect to database")
+    };
+    let auth = match get_refresh_token(&req, &mut conn).await {
+        Ok(t) => t,
+        Err(e) => return e
+    };
+    let setup_id = id.into_inner();
+    match get_page_setup(&mut conn, auth.user_id, setup_id).await {
+        Ok(_) => {},
+        Err(diesel::result::Error::NotFound) => return http_err(StatusCode::NOT_FOUND, "Page setup not found"),
+        Err(_) => return http_err(StatusCode::INTERNAL_SERVER_ERROR, "Failed to fetch page setup"),
+    }
+    match manager.deactivate(auth.user_id, setup_id) {
+        Ok(()) => HttpResponse::Ok().json(MessageResponse { message: "Page setup deactivated".into() }),
+        Err(ServiceError::NotActive) => http_err(StatusCode::CONFLICT, "Page setup is not active"),
+        Err(error) => http_err(StatusCode::INTERNAL_SERVER_ERROR, &error.to_string()),
     }
 }
 

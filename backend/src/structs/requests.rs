@@ -1,5 +1,7 @@
 use serde::{Serialize, Deserialize};
 use utoipa::{IntoParams, ToSchema};
+use chrono::{DateTime, Utc};
+use diesel::{prelude::*, pg::Pg};
 use uuid::Uuid;
 use serde_json::Value;
 
@@ -29,6 +31,18 @@ pub struct UserInfo {
 pub struct TokenResponse {
     pub access_token: String,
     pub user: UserInfo,
+}
+
+#[derive(Queryable, Selectable, Serialize, ToSchema)]
+#[diesel(table_name = crate::schema::users)]
+#[diesel(check_for_backend(Pg))]
+pub struct UserInfoExt {
+    pub id: Uuid,
+    pub admin_level: bool,
+    pub active: bool,
+    pub mail: String,
+    pub name: String,
+    pub created_at: DateTime<Utc>,
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -69,12 +83,6 @@ pub struct SavePageSetupRequest {
 #[derive(Deserialize, IntoParams)]
 pub struct ServiceUrlInfo {
     pub service: String,
-}
-
-#[derive(Deserialize, IntoParams)]
-pub struct GetWidgetUrlInfo {
-    pub service: String,
-    pub widget_id: String
 }
 
 #[derive(Deserialize)]

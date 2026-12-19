@@ -25,7 +25,7 @@ impl ClientCreds {
         Ok (Self {
             client_id: client_id,
             client_secret: client_secret,
-            redirect_uri: format!("{API_URL}/widgets/connect/{service}/callback")
+            redirect_uri: format!("{API_URL}/services/connect/{service}/callback")
         })
     }
 }

@@ -1,15 +1,13 @@
-use actix_web::{HttpResponse, http::StatusCode};
 use chrono::{Duration, Utc};
 use diesel_async::AsyncPgConnection;
 use uuid::Uuid;
 
 use crate::{
-    utils::http_err,
     crypto::{encrypt, decrypt},
     queries::oauth_connections::{find_oauth_connection, tokens_update},
     services::{
         oauth,
-        traits::{OAuthConfig, Service, ServiceCtx, ServiceError},
+        traits::{OAuthConfig, ServiceError},
     },
     structs::{oauth::ClientCreds},
 };
@@ -17,28 +15,13 @@ use crate::{
 pub fn enc(s: &str) -> Result<String, ServiceError> {
     encrypt(s).map_err(|e| ServiceError::Internal(e.to_string()))
 }
+
 pub fn dec(s: &str) -> Result<String, ServiceError> {
     decrypt(s).map_err(|e| ServiceError::Internal(e.to_string()))
 }
+
 fn db_err(e: diesel::result::Error) -> ServiceError {
     ServiceError::Internal(e.to_string())
-}
-
-pub async fn build_ctx(
-    conn: &mut AsyncPgConnection,
-    http: &reqwest::Client,
-    service: &dyn Service,
-    user_id: Uuid,
-) -> Result<ServiceCtx, HttpResponse> {
-    let cfg = service.auth();
-    let access_token = match valid_access_token(conn, http, service.name(), &cfg, user_id).await {
-        Ok(token) => token,
-        Err(ServiceError::NotConnected) => {
-            return Err(http_err(StatusCode::NOT_FOUND, "Not connected to service"))
-        }
-        Err(e) => return Err(http_err(StatusCode::INTERNAL_SERVER_ERROR, &e.to_string())),
-    };
-    Ok(ServiceCtx { user_id, access_token, http: http.clone() })
 }
 
 pub async fn valid_access_token(

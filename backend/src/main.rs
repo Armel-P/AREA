@@ -19,7 +19,7 @@ pub mod password;
 pub mod utils;
 pub mod services;
 
-use services::registery::Registry;
+use services::registry::Registry;
 use structs::oauth::{PendingSignups, PendingAuths};
 
 pub type Result<T> = anyhow::Result<T>;

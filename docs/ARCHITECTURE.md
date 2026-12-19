@@ -1,220 +1,119 @@
-# Backend architecture: Page setups, Acts and Reacts
+# Backend architecture: Acts and Reacts
 
-## Scope
+This backend no longer exposes widgets. A provider registers **Acts** and/or **Reacts**. A page setup stores instances of those functions and the links between them.
 
-The dashboard is configured through **page setups**. A user can own multiple
-setups. The backend persists each setup and its JSON configuration; the
-frontend decides which setup is currently selected or marked as its default.
+## Provider registration
 
-The backend does not store a `is_default` flag and does not decide which setup
-the frontend should display by default.
+Each provider implements `services::traits::Service`:
 
-The old `users.dashboard_map` field and its map-specific API/query/model code
-have been removed.
+- `name()` and `label()` identify the provider.
+- `services()` is the single registration function. It returns one `ServiceSpec` containing the provider's `acts` and `reacts` documentation (`FunctionSpec` entries).
+- `execute_act()` executes one polling pass and returns JSON (normally an array of event objects).
+- `execute_react()` receives an event and returns `true` when the action succeeded or `false` when it did not.
+- `auth()` optionally declares OAuth. Providers without OAuth can still implement Reacts.
 
-## Database
+The `Registry` (in `services/registry.rs`) owns the provider instances, returns the service documentation and dispatches function calls to the selected provider. A function is identified by the pair `(service, function)`.
 
-The `page_setups` table contains:
+## Service documentation API
 
-| Column | Type | Meaning |
-| --- | --- | --- |
-| `id` | UUID | Setup identifier |
-| `user_id` | UUID | Owner (`users.id`, cascading delete) |
-| `name` | VARCHAR(255) | User-visible setup name |
-| `config` | JSONB | Acts, Reacts, and connections |
-| `created_at` | TIMESTAMPTZ | Creation timestamp |
-| `updated_at` | TIMESTAMPTZ | Last modification timestamp |
+`GET /api/services` returns the registered providers, whether they require OAuth, and the available Act/React specs. This is the documentation the frontend should use when building a page setup.
 
-A user can have any number of page setups. Deleting a user cascades to their
-page setups.
+OAuth routes are under `/api/services`:
 
-## JSON configuration
+- `POST /connect/{service}` starts OAuth for providers that declare OAuth.
+- `GET /connect/{service}/callback` completes OAuth.
+- `GET /connected/{service}` checks a provider connection.
+- `DELETE /connect/{service}` disconnects a provider.
 
-The `config` column stores a graph. It has two top-level arrays:
+Discord's current proof-of-concept React uses a Discord webhook and therefore does not require OAuth.
 
-- `nodes`: function instances placed in the page.
-- `links`: connections between function instances.
+## Page setup JSON
 
-There is deliberately no format version field.
-
-### Example
+A page setup's `config` is a JSON object with `nodes` and `links` arrays. There is intentionally no schema version field for this school project.
 
 ```json
 {
   "nodes": [
     {
-      "id": "act_send_email",
+      "id": "soundcloud-feed",
       "type": "act",
-      "function": "send_email",
-      "config": {
-        "to": "person@example.com",
-        "subject": "Hello"
-      },
-      "position": {
-        "x": 120,
-        "y": 180
-      }
+      "service": "soundcloud",
+      "function": "new_activity",
+      "config": {}
     },
     {
-      "id": "react_email_result",
+      "id": "discord-notification",
       "type": "react",
-      "function": "email_result",
-      "config": {},
-      "position": {
-        "x": 480,
-        "y": 180
-      }
+      "service": "discord",
+      "function": "send_message",
+      "config": {}
     }
   ],
   "links": [
     {
-      "id": "link_send_to_result",
-      "from": {
-        "node": "act_send_email",
-        "output": "result"
-      },
-      "to": {
-        "node": "react_email_result",
-        "input": "data"
-      }
+      "from": { "node": "soundcloud-feed", "output": "event" },
+      "to": { "node": "discord-notification", "input": "event" }
     }
   ]
 }
 ```
 
-### Nodes
+### Node fields
 
-Each node represents one configured instance of a backend function.
+| Field | Meaning |
+|---|---|
+| `id` | Unique node identifier within this page setup. |
+| `type` | Exactly `act` or `react`. |
+| `service` | Provider key registered in the backend, e.g. `soundcloud` or `discord`. |
+| `function` | Function ID declared in that provider's `services()` spec. |
+| `config` | Function-specific JSON configuration. Defaults to `{}`. |
 
-| Property | Required | Meaning |
-| --- | --- | --- |
-| `id` | Yes | Unique node ID inside this page setup |
-| `type` | Yes | `act` or `react` |
-| `function` | Yes | Stable registered function name |
-| `config` | Yes | Function-specific configuration object |
-| `position` | No | Frontend canvas position (`x`, `y`) |
+### Link fields
 
-`id` identifies an instance. `function` identifies the implementation. This
-allows the same function to appear more than once in a setup with different
-configuration.
+| Field | Meaning |
+|---|---|
+| `from.node` | ID of the source Act node. |
+| `from.output` | Optional name of the Act output (reserved for future typed outputs). |
+| `to.node` | ID of the destination React node. |
+| `to.input` | Optional name of the React input (reserved for future typed inputs). |
 
-An **Act** is an operation that initiates work, such as triggering an n8n
-workflow. A **React** is an operation that handles, transforms, or exposes
-data/results from a workflow for the dashboard. The exact execution contracts
-will be defined alongside the Act and React service interfaces.
+Current validation rules:
 
-### Links
+- Node IDs must be non-empty and unique.
+- Every node's provider and function must exist in the registry.
+- A page setup must contain at least one Act.
+- Every link must reference existing nodes.
+- Links must go from an Act to a React.
+- Every Act must be connected to at least one React.
 
-Each link connects one node output to another node input.
-
-| Property | Meaning |
-| --- | --- |
-| `id` | Unique link ID inside this page setup |
-| `from.node` | Source node ID |
-| `from.output` | Output name exposed by the source function |
-| `to.node` | Destination node ID |
-| `to.input` | Input name accepted by the destination function |
-
-A link describes data flow; it does not itself execute a function. The backend
-will use the referenced function contracts to validate compatible outputs and
-inputs when the execution layer is implemented.
-
-### Configuration validation rules
-
-When validating a page setup, the backend should enforce at least:
-
-1. `nodes` and `links` are arrays.
-2. Every node has a non-empty `id`, a valid `type`, a registered `function`,
-   and an object-valued `config`.
-3. Node IDs are unique within the setup.
-4. Every link ID is unique within the setup.
-5. Every `from.node` and `to.node` references a node in `nodes`.
-6. The referenced source exposes the named output and the destination accepts
-   the named input.
-7. Only supported node types (`act` and `react`) are accepted.
-
-Rules about whether cycles are allowed, whether an Act can connect to another
-Act, and whether a React can accept multiple incoming links depend on the
-execution model. They should be specified when the first Act and React
-implementations are designed, rather than guessed by the persistence layer.
-
-The save endpoint currently persists the supplied JSON. Full graph validation
-belongs in the next service/execution refactoring step.
-
-## API
-
-All endpoints below require the existing JWT authentication middleware. The
-authenticated user ID is taken from the refresh-token/session context; clients
-cannot choose another owner.
-
-### Save or update a setup
-
-`POST /api/user/page-setup/save`
-
-Create a setup by omitting `id`:
+The manager currently passes the event to the React as:
 
 ```json
-{
-  "name": "My automation page",
-  "config": {
-    "nodes": [],
-    "links": []
-  }
-}
+{ "event": { "...": "Act output" }, "config": { "...": "React node config" } }
 ```
 
-Update a setup by including its existing `id`:
+`output` and `input` are documented in the JSON but are not yet used to transform or select fields. Each Act currently emits JSON events and each linked React receives the full event.
 
-```json
-{
-  "id": "b5e31d72-8a5c-4c93-bb0b-9a2cde1d6e33",
-  "name": "My updated page",
-  "config": {
-    "nodes": [],
-    "links": []
-  }
-}
-```
+## Activation lifecycle
 
-The endpoint returns the saved page setup. An update is scoped by both setup
-ID and authenticated user ID; a user cannot update another user's setup.
+Saving a page setup only persists its name and JSON. It does not start background work.
 
-### Delete a setup
+- `POST /api/user/page-setup/{id}/activate` validates the JSON, verifies registered functions, checks required OAuth connections and starts the page's Act polling loops.
+- `POST /api/user/page-setup/{id}/deactivate` stops those loops.
+- Deleting a page setup also asks the manager to stop its loops first.
 
-`DELETE /api/user/page-setup/{id}`
+The manager is currently in-memory and shared between Actix workers. Each activated setup has one task. Acts are polled every 60 seconds. On the first successful poll for each Act, the manager records the existing feed as a baseline; only subsequently observed new event IDs are dispatched. Duplicate IDs are ignored for the lifetime of that activation.
 
-Deletes only when the setup belongs to the authenticated user. Returns `404`
-when the setup does not exist or belongs to someone else.
+This is a development implementation: active state and deduplication are lost on backend restart. A production deployment would need persistent execution state and a worker/recovery strategy.
 
-## Frontend responsibilities
+## First proof of concept
 
-- Decide which page setup is currently selected.
-- Store the preferred/default setup selection on the frontend if needed.
-- Manage visual layout and node positions.
-- Build and edit the graph configuration.
-- Send the full configuration when saving a setup.
+### SoundCloud Act: `soundcloud.new_activity`
 
-The backend owns persistence, ownership checks, and (in the upcoming
-execution layer) validation and execution of Act/React functions.
+Polls `GET /me/feed?limit=50` using the authenticated SoundCloud connection. It returns feed entries as JSON events with an ID, activity type, timestamp, actor and origin. The manager baselines the first response and dispatches newly seen events.
 
+### Discord React: `discord.send_message`
 
-## Page setup API
+Posts a message to the Discord webhook configured by the backend environment variable `DISCORD_WEBHOOK_URL`. For this first proof of concept, the destination is configured globally rather than per page setup. The React formats the incoming SoundCloud event into a readable message. The HTTP success status determines its boolean result.
 
-All page setup routes require the authenticated user's bearer token:
-
-| Method | Route | Purpose |
-|---|---|---|
-| `POST` | `/api/user/page-setup/save` | Create a page setup, or update one when `id` is supplied in the body. |
-| `GET` | `/api/user/page-setup` | List the current user's page setup IDs and names. |
-| `GET` | `/api/user/page-setup/{id}` | Fetch one complete page setup, including its JSON configuration. |
-| `DELETE` | `/api/user/page-setup/delete/{id}` | Delete one page setup owned by the current user. |
-
-The list endpoint deliberately returns only each setup's `id` and `name`, so a
-frontend can show a page selector without downloading every graph. Fetch the
-selected setup by ID when its full configuration is needed. A setup ID is always
-scoped to the authenticated user; knowing another user's UUID does not grant
-access to their setup.
-
-The query layer also exposes `delete_page_setups`, which deletes all page setups
-for a supplied user ID. This is intended for backend maintenance or account-level
-operations; the public page setup API only exposes deletion of an individual setup.
+Do not commit the webhook URL: it is a secret and anyone possessing it can post to its channel.

@@ -11,8 +11,8 @@ mod admin;
 mod auth;
 mod docs;
 mod health;
+mod services;
 mod user;
-mod widget;
 pub mod helpers;
 
 pub fn configure(cfg: &mut web::ServiceConfig) {
@@ -23,8 +23,8 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
         .configure(auth::configure)
         .configure(docs::configure)
         .service(health::health)
+        .configure(services::configure)
         .configure(user::configure)
-        .configure(widget::configure)
     );
 }
 
@@ -36,20 +36,22 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
         admin::users_count, admin::users_list, admin::users_search,
         auth::register, auth::verify, auth::login, auth::get_jwt, auth::disconnect,
         health::health,
+        services::connect_service, services::connect_callback, services::disconnect_service,
+        services::is_connected, services::get_services,
         user::delete,
-        widget::connect_service, widget::connect_callback, widget::is_connected, widget::disconnect_service,
-        widget::get_catalog, widget::get_widget
     ),
     components(
         schemas(
-            db::User, db::RefreshToken,
-            requests::UserInfo, db::UserSummary,
+            db::User, requests::UserInfo, db::UserSummary,
+            db::RefreshToken,
+            db::PageSetup, db::PageSetupSummary,         
             requests::TokenResponse,
             requests::MessageResponse, requests::BoolResponse, requests::IntResponse,
             requests::RegisterRequest, requests::VerifyRequest,
             requests::LoginRequest, requests::LoginResponse,
             requests::JwtResponse, requests::DisconnectResponse,
             requests::DeleteResponse,
+            requests::SavePageSetupRequest,
             requests::UserRangeRequest, requests::SearchUsersRequest,
         )
     )
