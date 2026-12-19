@@ -904,6 +904,26 @@ select {
   gap: 0.75rem;
 }
 
+.admin-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  font-size: 0.9rem;
+}
+
+.admin-page h2:focus {
+  outline: none;
+}
+
+.admin-filter select {
+  padding: 8px 12px;
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
 .admin-search input {
   flex: 1 1 200px;
   min-width: 0;
@@ -915,6 +935,7 @@ select {
 }
 
 .admin-search input:focus,
+.admin-filter select:focus,
 .admin-table:focus-visible {
   outline: 2px solid var(--text);
   outline-offset: 2px;

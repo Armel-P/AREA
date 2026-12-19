@@ -7,6 +7,8 @@ import type { UserSummary } from '../types';
 const pageSize = 20;
 const searchLimit = 50;
 
+type StatusFilter = 'all' | 'active' | 'blocked';
+
 function AdminPage() {
   const auth = useAuth();
   const [users, setUsers] = useState<UserSummary[]>([]);
@@ -14,6 +16,7 @@ function AdminPage() {
   const [page, setPage] = useState(0);
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
+  const [status, setStatus] = useState<StatusFilter>('all');
   const [loading, setLoading] = useState(true);
   const [userToBlock, setUserToBlock] = useState<UserSummary | null>(null);
   const [blockMessage, setBlockMessage] = useState('');
@@ -21,26 +24,36 @@ function AdminPage() {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const lastRequest = useRef(0);
+  const usersTitle = useRef<HTMLHeadingElement>(null);
 
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
 
   const loadUsers = useCallback(async () => {
     const request = ++lastRequest.current;
+    const active = status === 'all' ? undefined : status === 'active';
     setLoading(true);
     try {
       const [count, list] = await Promise.all([
-        apiRequest<{ value: number }>('/api/admin/users/count', {}, auth.token),
+        apiRequest<{ value: number }>(
+          `/api/admin/users/count${active === undefined ? '' : `?active=${active}`}`,
+          {},
+          auth.token,
+        ),
         search
           ? apiRequest<UserSummary[]>('/api/admin/users/search', {
             method: 'POST',
-            body: JSON.stringify({ search, limit: searchLimit }),
+            body: JSON.stringify({ search, limit: searchLimit, active }),
           }, auth.token)
           : apiRequest<UserSummary[]>('/api/admin/users/list', {
             method: 'POST',
-            body: JSON.stringify({ begin: page * pageSize, end: (page + 1) * pageSize }),
+            body: JSON.stringify({ begin: page * pageSize, end: (page + 1) * pageSize, active }),
           }, auth.token),
       ]);
       if (request !== lastRequest.current) return;
+      if (!search && list.length === 0 && page > 0) {
+        setPage(page - 1);
+        return;
+      }
       setTotal(count.value);
       setUsers(list);
       setError('');
@@ -51,7 +64,7 @@ function AdminPage() {
     } finally {
       if (request === lastRequest.current) setLoading(false);
     }
-  }, [auth.token, page, search]);
+  }, [auth.token, page, search, status]);
 
   useEffect(() => {
     void loadUsers();
@@ -59,6 +72,10 @@ function AdminPage() {
       lastRequest.current += 1;
     };
   }, [loadUsers]);
+
+  useEffect(() => {
+    if (message && document.activeElement === document.body) usersTitle.current?.focus();
+  }, [message, users]);
 
   function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -96,7 +113,7 @@ function AdminPage() {
     <main className="admin-page">
       <h1>Administration</h1>
       <section aria-labelledby="admin-users-title">
-        <h2 id="admin-users-title">Users ({total})</h2>
+        <h2 id="admin-users-title" ref={usersTitle} tabIndex={-1}>Users ({total})</h2>
         <form className="admin-search" role="search" onSubmit={submitSearch}>
           <label htmlFor="admin-search">Name or email</label>
           <div className="admin-search-row">
@@ -112,13 +129,29 @@ function AdminPage() {
             )}
           </div>
         </form>
+        <label className="admin-filter">
+          Status
+          <select
+            value={status}
+            onChange={(event) => {
+              setMessage('');
+              setPage(0);
+              setStatus(event.target.value as StatusFilter);
+            }}
+          >
+            <option value="all">All</option>
+            <option value="active">Active</option>
+            <option value="blocked">Blocked</option>
+          </select>
+        </label>
         {error && <p className="error" role="alert">{error}</p>}
         <p className="admin-status" role="status">
           {message
             || (loading && 'Loading users...')
             || (search && !error && (users.length === searchLimit
               ? `Showing the first ${searchLimit} results for "${search}".`
-              : `${users.length} ${users.length === 1 ? 'result' : 'results'} for "${search}".`))}
+              : `${users.length} ${users.length === 1 ? 'result' : 'results'} for "${search}".`))
+            || (!error && users.length === 0 && 'No users found.')}
         </p>
         {users.length > 0 && (
           <div className="admin-table" role="region" aria-label="User list" tabIndex={0}>
