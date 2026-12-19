@@ -106,10 +106,18 @@ pub struct ConnectedResponse {
 pub struct UserRangeRequest {
     pub begin: i64,
     pub end: i64,
+    pub active: Option<bool>,
+}
+
+#[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct UserCountQuery {
+    pub active: Option<bool>,
 }
 
 #[derive(Deserialize, ToSchema)]
 pub struct SearchUsersRequest {
     pub search: String,
     pub limit: i64,
+    pub active: Option<bool>,
 }
