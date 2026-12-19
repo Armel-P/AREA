@@ -1,4 +1,3 @@
-
 INSERT INTO users (
     id,
     admin_level,
@@ -6,7 +5,6 @@ INSERT INTO users (
     mail,
     name,
     password_hash,
-    dashboard_map,
     created_at
 )
 VALUES (
@@ -16,7 +14,6 @@ VALUES (
     :'ADMIN_MAIL',
     :'ADMIN_NAME',
     :'ADMIN_PASSWORD_HASH',
-    NULL,
     NOW()
 )
 ON CONFLICT (mail) DO NOTHING;
