@@ -111,7 +111,7 @@ impl ServiceManager {
     }
 }
 
-fn validate_config(config: &PageSetupConfig, registry: &Registry) -> Result<(), ServiceError> {
+pub fn validate_config(config: &PageSetupConfig, registry: &Registry) -> Result<(), ServiceError> {
     let mut nodes = HashMap::new();
     for node in &config.nodes {
         if node.id.trim().is_empty() || nodes.insert(node.id.as_str(), node).is_some() {

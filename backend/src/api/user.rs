@@ -4,7 +4,7 @@ use uuid::Uuid;
 
 use crate::{
     db::DbPool,
-    services::{manager::ServiceManager, registry::Registry, traits::ServiceError},
+    services::{manager::{validate_config, PageSetupConfig, ServiceManager}, registry::Registry, traits::ServiceError},
     structs::{
         db::{PageSetup, PageSetupSummary},
         requests::{MessageResponse, DeleteResponse, SavePageSetupRequest},
@@ -61,6 +61,7 @@ pub async fn delete(
     request_body = SavePageSetupRequest,
     responses(
         (status = 200, description = "Page setup created or updated", body = PageSetup),
+        (status = 400, description = "Invalid workflow config", body = MessageResponse),
         (status = 401, description = "Invalid bearer token", body = MessageResponse),
         (status = 404, description = "Page setup does not exist or does not belong to user", body = MessageResponse),
         (status = 500, description = "Internal server error", body = MessageResponse)
@@ -72,7 +73,16 @@ pub async fn save_page_setup_route(
     body: web::Json<SavePageSetupRequest>,
     req: HttpRequest,
     db: web::Data<DbPool>,
+    registry: web::Data<Registry>,
 ) -> impl Responder {
+    let config: PageSetupConfig = match serde_json::from_value(body.config.clone()) {
+        Ok(config) => config,
+        Err(error) => return http_err(StatusCode::BAD_REQUEST, &format!("Invalid workflow config: {error}")),
+    };
+    if let Err(error) = validate_config(&config, &registry) {
+        return http_err(StatusCode::BAD_REQUEST, &error.to_string());
+    }
+
     let mut conn = match db.get().await {
         Ok(conn) => conn,
         Err(_) => return http_err(StatusCode::INTERNAL_SERVER_ERROR, "Failed to connect to database"),

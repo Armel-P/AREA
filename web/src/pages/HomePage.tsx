@@ -20,20 +20,20 @@ function HomePage() {
           <p className="eyebrow">DESIGN VISUALLY</p>
           <h2>Build flows with connected blocks.</h2>
           <p>
-            Add a service, choose an action, and connect its outputs to the next
-            step. Start with SoundCloud playlist data and grow your workflow from there.
+            Receive messages from a Discord channel, connect the trigger to a
+            send-message reaction, then save and activate the workflow.
           </p>
           <Link className="text-link" to="/demo">Open the workflow builder -&gt;</Link>
         </div>
         <div className="home-workflow-preview" aria-label="Example workflow">
           <div className="home-preview-node">
-            <span className="home-preview-icon">SC</span>
-            <span><strong>SoundCloud</strong><small>Read playlist</small></span>
+            <span className="home-preview-icon">DC</span>
+            <span><strong>Discord</strong><small>New message</small></span>
           </div>
           <span className="home-preview-connector" aria-hidden="true">→</span>
           <div className="home-preview-node home-preview-next">
-            <span className="home-preview-icon">＋</span>
-            <span><strong>Next step</strong><small>Connect an action</small></span>
+            <span className="home-preview-icon">DC</span>
+            <span><strong>Discord</strong><small>Send message</small></span>
           </div>
         </div>
       </section>
@@ -42,14 +42,14 @@ function HomePage() {
           <p className="eyebrow">START SMALL</p>
           <h2>A workflow canvas ready to grow.</h2>
           <p>
-            Your blocks and connections are saved as a local draft. Service
-            execution will be added as the available actions expand.
+            Save a workflow to your account and activate it to run on the server.
+            Discord triggers check for new messages about once per minute.
           </p>
         </div>
         <div className="workflow-step-list">
-          <div><span>01</span><strong>Choose a service</strong><small>SoundCloud is available now.</small></div>
-          <div><span>02</span><strong>Place a block</strong><small>Drag it onto the canvas.</small></div>
-          <div><span>03</span><strong>Connect the flow</strong><small>Link outputs to the next step.</small></div>
+          <div><span>01</span><strong>Choose Discord</strong><small>Receive a channel message.</small></div>
+          <div><span>02</span><strong>Add a reaction</strong><small>Send the message to a webhook.</small></div>
+          <div><span>03</span><strong>Activate</strong><small>Keep the workflow running server-side.</small></div>
           </div>
       </section>
       <section className="final-cta">
