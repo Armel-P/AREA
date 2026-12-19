@@ -19,7 +19,7 @@ pub mod password;
 pub mod utils;
 pub mod services;
 
-use services::registry::Registry;
+use services::{manager::ServiceManager, registry::Registry};
 use structs::oauth::{PendingSignups, PendingAuths};
 
 pub type Result<T> = anyhow::Result<T>;
@@ -107,12 +107,14 @@ async fn main() -> Result<()> {
 
     let pending_signups = web::Data::new(PendingSignups::new());
     let mailer_data = web::Data::new(mailer::Mailer::from_env().expect("SMTP config"));
+    let service_manager = web::Data::new(ServiceManager::new());
 
     let server = HttpServer::new(move || {
         App::new()
             .app_data(db.clone())
             .app_data(web::Data::new(jwt_key.clone()))
             .app_data(web::Data::new(Registry::new()))
+            .app_data(service_manager.clone())
             .app_data(web::Data::new(Client::new()))
             .app_data(pending_auth.clone())
             .app_data(pending_signups.clone())

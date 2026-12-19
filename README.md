@@ -44,6 +44,9 @@ TOKEN_ENCRYPTION_KEY=<64 hex chars>
 
 SOUNDCLOUD_CLIENT_ID=soundcloud-id
 SOUNDCLOUD_CLIENT_SECRET=soundcloud-secret
+
+DISCORD_BOT_TOKEN=discord-bot-token
+DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/your-webhook-id/your-webhook-token
 ```
 
 Fill in all required secrets and credentials before continuing.
@@ -53,6 +56,8 @@ Fill in all required secrets and credentials before continuing.
 - `SECRET`: use a secure random secret for token signing.
 - `TOKEN_ENCRYPTION_KEY`: generate a 32-byte (64 hexadecimal characters) encryption key.
 - `SOUNDCLOUD_CLIENT_ID` and `SOUNDCLOUD_CLIENT_SECRET`: obtain these from your SoundCloud application credentials.
+- `DISCORD_BOT_TOKEN`: bot token for reading messages from the Discord channel selected in a workflow.
+- `DISCORD_WEBHOOK_URL`: webhook URL for posting workflow reactions. Keep both Discord credentials private.
 - `ADMIN_PASSWORD_HASH`: generate an Argon2 password hash using the instructions below.
 
 Never commit your actual `.env` file to Git.

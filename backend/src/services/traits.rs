@@ -52,10 +52,17 @@ pub struct FunctionSpec {
     pub name: &'static str,
     pub description: &'static str,
     pub params: Vec<ParamSpec>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub outputs: Vec<&'static str>,
 }
 impl FunctionSpec {
     pub fn new(id: &'static str, name: &'static str, description: &'static str, params: Vec<ParamSpec>) -> Self {
-        Self { id, name, description, params }
+        Self { id, name, description, params, outputs: Vec::new() }
+    }
+
+    pub fn with_outputs(mut self, outputs: Vec<&'static str>) -> Self {
+        self.outputs = outputs;
+        self
     }
 }
 
