@@ -951,6 +951,28 @@ select {
   cursor: wait;
 }
 
+.block-message {
+  margin: 0;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.admin-page textarea {
+  width: 100%;
+  padding: 10px 12px;
+  background: color-mix(in srgb, var(--text) 6%, var(--card));
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font: inherit;
+  resize: vertical;
+}
+
+.admin-page textarea:focus {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+
 .admin-pagination {
   display: flex;
   align-items: center;

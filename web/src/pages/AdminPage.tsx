@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { apiRequest, errorMessage } from '../api';
 import { useAuth } from '../auth/AuthContext';
+import { Modal } from '../dialogs/Modal';
 import type { UserSummary } from '../types';
 
 const pageSize = 20;
@@ -14,6 +15,8 @@ function AdminPage() {
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
+  const [userToBlock, setUserToBlock] = useState<UserSummary | null>(null);
+  const [blockMessage, setBlockMessage] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
@@ -71,14 +74,14 @@ function AdminPage() {
     setSearch('');
   }
 
-  async function switchActive(user: UserSummary) {
-    if (busyId) return;
+  async function switchActive(user: UserSummary, reason?: string) {
     setBusyId(user.id);
     setMessage('');
     setError('');
     try {
       await apiRequest(`/api/admin/switch_active/${encodeURIComponent(user.id)}`, {
         method: 'PATCH',
+        body: reason ? JSON.stringify({ message: reason }) : undefined,
       }, auth.token);
       setMessage(`${user.name} is now ${user.active ? 'blocked' : 'active'}.`);
       await loadUsers();
@@ -145,7 +148,15 @@ function AdminPage() {
                           className={user.active ? 'btn btn-danger' : 'btn'}
                           aria-label={`${user.active ? 'Block' : 'Unblock'} ${user.name}`}
                           aria-disabled={busyId !== null}
-                          onClick={() => void switchActive(user)}
+                          onClick={() => {
+                            if (busyId) return;
+                            if (user.active) {
+                              setBlockMessage('');
+                              setUserToBlock(user);
+                            } else {
+                              void switchActive(user);
+                            }
+                          }}
                         >
                           {user.active ? 'Block' : 'Unblock'}
                         </button>
@@ -179,6 +190,40 @@ function AdminPage() {
           </nav>
         )}
       </section>
+      {userToBlock && (
+        <Modal labelledBy="block-user-title" onClose={() => setUserToBlock(null)}>
+          <h2 className="dialog-title" id="block-user-title">Block {userToBlock.name}?</h2>
+          <p className="block-message">
+            {userToBlock.mail} will no longer be able to log in. You can unblock this account at any time.
+          </p>
+          <label className="field">
+            <span className="field-label">Message (required)</span>
+            <textarea
+              rows={4}
+              maxLength={500}
+              required
+              value={blockMessage}
+              onChange={(event) => setBlockMessage(event.target.value)}
+            />
+          </label>
+          <div className="actions">
+            <button type="button" className="btn btn-secondary" onClick={() => setUserToBlock(null)}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="btn btn-danger"
+              disabled={!blockMessage.trim()}
+              onClick={() => {
+                setUserToBlock(null);
+                void switchActive(userToBlock, blockMessage.trim());
+              }}
+            >
+              Block user
+            </button>
+          </div>
+        </Modal>
+      )}
     </main>
   );
 }
