@@ -11,11 +11,22 @@ const themes: Theme[] = ['dark', 'light', 'kermit', 'go'];
 const ActionsPage = lazy(() => import('../pages/ActionsPage').then(({ ActionsPage: page }) => ({
   default: page,
 })));
+const ServicesPage = lazy(() => import('../pages/ServicesPage').then(({ ServicesPage: page }) => ({
+  default: page,
+})));
 
-function WorkflowPage({ demoMode = false }: { demoMode?: boolean }) {
+function WorkflowPage() {
   return (
     <Suspense fallback={<AppLoading />}>
-      <ActionsPage demoMode={demoMode} />
+      <ActionsPage />
+    </Suspense>
+  );
+}
+
+function ServiceCatalogPage() {
+  return (
+    <Suspense fallback={<AppLoading />}>
+      <ServicesPage />
     </Suspense>
   );
 }
@@ -46,7 +57,12 @@ function AppLayout() {
       <header className="topbar">
         <Link className="brand" to="/">AREA</Link>
         <div className="actions">
-          {auth.user && <Link className="actions-nav-link" to="/actions">Workflows</Link>}
+          {auth.user && (
+            <>
+              <Link className="actions-nav-link" to="/actions">Workflows</Link>
+              <Link className="actions-nav-link" to="/services">Services</Link>
+            </>
+          )}
           <div className="theme-selector">
             <select
               aria-label="Select theme"
@@ -71,12 +87,15 @@ function AppLayout() {
         <Route path="/" element={<HomeRoute />} />
         <Route path="/login" element={<GuestRoute><AuthPage mode="login" /></GuestRoute>} />
         <Route path="/register" element={<GuestRoute><AuthPage mode="register" /></GuestRoute>} />
-        <Route path="/demo" element={<WorkflowPage demoMode />} />
+        <Route path="/demo" element={<Navigate to="/actions" replace />} />
         <Route
           path="/dashboard"
           element={<ProtectedRoute><Navigate to="/actions" replace /></ProtectedRoute>}
         />
         <Route path="/actions" element={<ProtectedRoute><WorkflowPage /></ProtectedRoute>} />
+        <Route path="/services" element={<ProtectedRoute><ServiceCatalogPage /></ProtectedRoute>} />
+        <Route path="/service" element={<Navigate to="/services" replace />} />
+        <Route path="/widgets" element={<Navigate to="/services" replace />} />
         <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

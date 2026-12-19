@@ -294,7 +294,36 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
                     .service(save_page_setup_route)
                     .service(delete_page_setup_route)
                     .service(get_page_setup_route)
+                    .service(activate_page_setup_route)
+                    .service(deactivate_page_setup_route)
                     .route("", web::get().to(get_page_setups_route)),
             ),
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use actix_web::{http::StatusCode, test, web, App};
+
+    use super::configure;
+
+    #[actix_web::test]
+    async fn activation_routes_are_registered_and_require_authentication() {
+        let app = test::init_service(
+            App::new()
+                .app_data(web::Data::new(Vec::<u8>::new()))
+                .configure(configure),
+        )
+        .await;
+
+        for action in ["activate", "deactivate"] {
+            let request = test::TestRequest::post()
+                .uri(&format!(
+                    "/user/page-setup/00000000-0000-0000-0000-000000000001/{action}"
+                ))
+                .to_request();
+            let error = test::try_call_service(&app, request).await.unwrap_err();
+            assert_eq!(error.as_response_error().status_code(), StatusCode::UNAUTHORIZED);
+        }
+    }
 }

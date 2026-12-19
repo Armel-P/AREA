@@ -34,6 +34,7 @@ interface TriggerData extends Record<string, unknown> {
 
 interface ReactionData extends Record<string, unknown> {
   kind: 'react';
+  inputTemplate: string;
 }
 
 type TriggerNode = Node<TriggerData, 'discordTrigger'>;
@@ -56,7 +57,7 @@ interface SavedSetup extends SavedSetupSummary {
 
 interface ServerNode {
   id: string;
-  kind: 'act' | 'react';
+  type: 'act' | 'react';
   service: 'discord';
   function: 'receive_messages' | 'send_message';
   config: Record<string, unknown>;
@@ -64,12 +65,14 @@ interface ServerNode {
 }
 
 interface ServerLink {
-  from: { node: string };
-  to: { node: string };
+  from: { node: string; output: string };
+  to: { node: string; input: string };
 }
 
 const ACTION_DRAG_TYPE = 'area/action-template';
-const DEMO_STORAGE_KEY = 'area.workflow.discord.demo.v1';
+const DEFAULT_REACTION_INPUT = JSON.stringify({
+  content: 'New message from {{ trigger.author.username }}: {{ trigger.content }}',
+}, null, 2);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
@@ -88,7 +91,7 @@ function createNode(template: ActionTemplate, position: FlowPosition): WorkflowN
     id: crypto.randomUUID(),
     type: 'discordReaction',
     position,
-    data: { kind: 'react' },
+    data: { kind: 'react', inputTemplate: DEFAULT_REACTION_INPUT },
   };
 }
 
@@ -103,7 +106,8 @@ function deserializeConfig(value: unknown): WorkflowDraft {
       || candidate.service !== 'discord') {
       throw new Error('This workflow contains a block not supported by the Discord MVP.');
     }
-    if (candidate.kind === 'act' && candidate.function === 'receive_messages') {
+    const nodeKind = candidate.type ?? candidate.kind;
+    if (nodeKind === 'act' && candidate.function === 'receive_messages') {
       const position = isRecord(candidate.position) ? candidate.position : { x: 100, y: 100 };
       return {
         id: candidate.id,
@@ -120,7 +124,7 @@ function deserializeConfig(value: unknown): WorkflowDraft {
         },
       };
     }
-    if (candidate.kind === 'react' && candidate.function === 'send_message') {
+    if (nodeKind === 'react' && candidate.function === 'send_message') {
       const position = isRecord(candidate.position) ? candidate.position : { x: 400, y: 100 };
       return {
         id: candidate.id,
@@ -129,7 +133,14 @@ function deserializeConfig(value: unknown): WorkflowDraft {
           x: typeof position.x === 'number' ? position.x : 400,
           y: typeof position.y === 'number' ? position.y : 100,
         },
-        data: { kind: 'react' },
+        data: {
+          kind: 'react',
+          inputTemplate: JSON.stringify(
+            candidate.config.input_template ?? { content: '{{ trigger.content }}' },
+            null,
+            2,
+          ),
+        },
       };
     }
     throw new Error('This workflow contains a block not supported by the Discord MVP.');
@@ -146,8 +157,8 @@ function deserializeConfig(value: unknown): WorkflowDraft {
       id: `saved-link-${index}`,
       source: candidate.from.node,
       target: candidate.to.node,
-      sourceHandle: 'out',
-      targetHandle: 'in',
+      sourceHandle: 'json',
+      targetHandle: 'json',
       type: 'smoothstep',
     };
   });
@@ -158,17 +169,27 @@ function serializeDraft(nodes: WorkflowNode[], edges: Edge[]) {
   return {
     nodes: nodes.map((node): ServerNode => ({
       id: node.id,
-      kind: node.data.kind,
+      type: node.data.kind,
       service: 'discord',
       function: node.data.kind === 'act' ? 'receive_messages' : 'send_message',
-      config: node.data.kind === 'act' ? { channel_id: node.data.channelId } : {},
+      config: node.data.kind === 'act'
+        ? { channel_id: node.data.channelId }
+        : { input_template: parseInputTemplate(node.data.inputTemplate) },
       position: node.position,
     })),
     links: edges.map((edge): ServerLink => ({
-      from: { node: edge.source },
-      to: { node: edge.target },
+      from: { node: edge.source, output: edge.sourceHandle ?? 'json' },
+      to: { node: edge.target, input: edge.targetHandle ?? 'json' },
     })),
   };
+}
+
+function parseInputTemplate(template: string): Record<string, unknown> {
+  const parsed: unknown = JSON.parse(template);
+  if (!isRecord(parsed)) {
+    throw new Error('Reaction input must be a JSON object.');
+  }
+  return parsed;
 }
 
 function validateDraft(name: string, nodes: WorkflowNode[], edges: Edge[]): string | null {
@@ -186,6 +207,13 @@ function validateDraft(name: string, nodes: WorkflowNode[], edges: Edge[]): stri
     || !reactions.some((node) => node.id === edge.target)
   ))) {
     return 'Connections must go from a Discord trigger to a Discord reaction.';
+  }
+  for (const reaction of reactions) {
+    try {
+      parseInputTemplate(reaction.data.inputTemplate);
+    } catch (templateError) {
+      return errorMessage(templateError, 'Reaction input must be a valid JSON object.');
+    }
   }
   return null;
 }
@@ -212,15 +240,25 @@ function DiscordTriggerNode({ id, data, selected }: NodeProps<TriggerNode>) {
           aria-label="Discord channel ID"
         />
       </label>
-      <Handle type="source" position={Position.Right} id="out" />
+      <div className="workflow-json-preview">
+        <span>JSON output</span>
+        <pre>{`{
+  "id": "message id",
+  "content": "message text",
+  "author": { "id": "...", "username": "..." },
+  "attachments": []
+}`}</pre>
+      </div>
+      <Handle type="source" position={Position.Right} id="json" />
     </article>
   );
 }
 
-function DiscordReactionNode({ selected }: NodeProps<ReactionNode>) {
+function DiscordReactionNode({ id, data, selected }: NodeProps<ReactionNode>) {
+  const flow = useReactFlow<WorkflowNode, Edge>();
   return (
     <article className={`workflow-action-node${selected ? ' selected' : ''}`}>
-      <Handle type="target" position={Position.Left} id="in" />
+      <Handle type="target" position={Position.Left} id="json" />
       <header className="workflow-node-header">
         <span className="action-service-icon" aria-hidden="true">DC</span>
         <div><strong>Discord</strong><span>Reaction</span></div>
@@ -230,7 +268,22 @@ function DiscordReactionNode({ selected }: NodeProps<ReactionNode>) {
         <strong>Send message</strong>
       </div>
       <p className="workflow-node-description">
-        Forward the incoming message to the server-configured Discord webhook.
+        Receives a JSON object and sends its <code>content</code> string to the configured webhook.
+      </p>
+      <label className="workflow-node-field">
+        <span>Input JSON template</span>
+        <textarea
+          className="nodrag nowheel"
+          value={data.inputTemplate}
+          onChange={(event) => flow.updateNodeData(id, { inputTemplate: event.target.value })}
+          aria-label="Reaction input JSON template"
+          rows={5}
+          spellCheck={false}
+        />
+      </label>
+      <p className="workflow-node-description">
+        Map data with {'{{ trigger.content }}'}, {'{{ trigger.author.username }}'}, or
+        another declared trigger field. Exact references keep the source JSON type.
       </p>
     </article>
   );
@@ -356,7 +409,7 @@ function WorkflowCanvas({
   );
 }
 
-function ActionsPage({ demoMode = false }: { demoMode?: boolean }) {
+function ActionsPage() {
   const auth = useAuth();
   const [nodes, setNodes, applyNodeChanges] = useNodesState<WorkflowNode>([]);
   const [edges, setEdges, applyEdgeChanges] = useEdgesState<Edge>([]);
@@ -372,29 +425,11 @@ function ActionsPage({ demoMode = false }: { demoMode?: boolean }) {
     const load = async () => {
       setLoadState('loading');
       setError('');
-      if (demoMode) {
-        try {
-          const saved = localStorage.getItem(DEMO_STORAGE_KEY);
-          if (saved) {
-            const parsed: unknown = JSON.parse(saved);
-            if (isRecord(parsed) && typeof parsed.name === 'string') {
-              const draft = deserializeConfig(parsed.config);
-              if (!cancelled) {
-                setWorkflowName(parsed.name);
-                setNodes(draft.nodes);
-                setEdges(draft.edges);
-              }
-            }
-          }
-        } catch (loadError) {
-          if (!cancelled) setError(errorMessage(loadError, 'Unable to load the demo workflow.'));
-        } finally {
-          if (!cancelled) setLoadState('ready');
-        }
+      if (!auth.token) {
+        setError('Your session has expired. Sign in again to load workflows.');
+        setLoadState('ready');
         return;
       }
-
-      if (!auth.token) return;
       try {
         const setups = await apiRequest<SavedSetupSummary[]>('/api/user/page-setup', {}, auth.token);
         if (setups.length > 0) {
@@ -423,19 +458,7 @@ function ActionsPage({ demoMode = false }: { demoMode?: boolean }) {
     };
     void load();
     return () => { cancelled = true; };
-  }, [auth.token, demoMode, setEdges, setNodes]);
-
-  useEffect(() => {
-    if (!demoMode || loadState !== 'ready') return;
-    try {
-      localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify({
-        name: workflowName,
-        config: serializeDraft(nodes, edges),
-      }));
-    } catch (saveError) {
-      setError(errorMessage(saveError, 'Unable to save the demo workflow in this browser.'));
-    }
-  }, [demoMode, edges, loadState, nodes, workflowName]);
+  }, [auth.token, setEdges, setNodes]);
 
   const addNode = useCallback((template: ActionTemplate, position: FlowPosition) => {
     setNodes((current) => [...current, createNode(template, position)]);
@@ -456,7 +479,7 @@ function ActionsPage({ demoMode = false }: { demoMode?: boolean }) {
       ...connection,
       type: 'smoothstep',
       animated: true,
-      label: 'Discord message',
+      label: 'JSON',
       labelStyle: { fill: 'var(--text)', fontSize: 11 },
       labelBgStyle: { fill: 'var(--card)', fillOpacity: 0.9 },
     }, current));
@@ -466,10 +489,6 @@ function ActionsPage({ demoMode = false }: { demoMode?: boolean }) {
     const validationError = validateDraft(workflowName, nodes, edges);
     if (validationError) {
       setError(validationError);
-      return;
-    }
-    if (demoMode) {
-      setNotice('Demo only: sign in to save and activate this workflow on the server.');
       return;
     }
     if (!auth.token) {
@@ -516,7 +535,7 @@ function ActionsPage({ demoMode = false }: { demoMode?: boolean }) {
     } finally {
       setBusy(false);
     }
-  }, [auth.token, demoMode, edges, nodes, setupId, workflowName]);
+  }, [auth.token, edges, nodes, setupId, workflowName]);
 
   const deactivateWorkflow = useCallback(async () => {
     if (!setupId || !auth.token) return;
@@ -598,8 +617,7 @@ function ActionsPage({ demoMode = false }: { demoMode?: boolean }) {
         </ReactFlowProvider>
       </DndProvider>
 
-      {!demoMode && (
-        <section className="workflow-save-panel" aria-label="Save workflow">
+      <section className="workflow-save-panel" aria-label="Save workflow">
           <label>
             <span>Workflow name</span>
             <input
@@ -636,13 +654,10 @@ function ActionsPage({ demoMode = false }: { demoMode?: boolean }) {
               </button>
             )}
           </div>
-        </section>
-      )}
+      </section>
 
       <p className="action-draft-note">
-        {demoMode
-          ? 'Demo workflow is saved in this browser; server execution is disabled.'
-          : 'Discord workflows run on the server and are saved to your account.'}
+        Discord workflows run on the server and are saved to your account.
       </p>
     </main>
   );

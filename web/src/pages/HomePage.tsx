@@ -12,7 +12,7 @@ function HomePage() {
         </p>
         <div className="hero-actions">
           <Link className="btn btn-primary" to="/register">Get Started</Link>
-          <Link className="sign-in-link" to="/demo">Explore the workflow builder -&gt;</Link>
+          <Link className="sign-in-link" to="/register">Create an account to build workflows -&gt;</Link>
         </div>
       </section>
       <section className="feature feature-main">
@@ -23,7 +23,7 @@ function HomePage() {
             Receive messages from a Discord channel, connect the trigger to a
             send-message reaction, then save and activate the workflow.
           </p>
-          <Link className="text-link" to="/demo">Open the workflow builder -&gt;</Link>
+          <Link className="text-link" to="/register">Open the workflow builder -&gt;</Link>
         </div>
         <div className="home-workflow-preview" aria-label="Example workflow">
           <div className="home-preview-node">
@@ -31,7 +31,7 @@ function HomePage() {
             <span><strong>Discord</strong><small>New message</small></span>
           </div>
           <span className="home-preview-connector" aria-hidden="true">→</span>
-          <div className="home-preview-node home-preview-next">
+          <div className="home-preview-node">
             <span className="home-preview-icon">DC</span>
             <span><strong>Discord</strong><small>Send message</small></span>
           </div>
@@ -55,9 +55,8 @@ function HomePage() {
       <section className="final-cta">
         <p className="eyebrow">READY?</p>
         <h2>Start building a workflow.</h2>
-        <p>Try the canvas or create an account to keep your work organized.</p>
+        <p>Create an account to build and activate workflows.</p>
         <div className="actions">
-          <Link className="btn btn-primary" to="/demo">Try it now — no account needed</Link>
           <Link className="btn btn-primary" to="/register">Get Started</Link>
         </div>
       </section>

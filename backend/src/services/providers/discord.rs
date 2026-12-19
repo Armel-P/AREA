@@ -34,6 +34,9 @@ fn message_content(event: &Value) -> String {
             .collect::<Vec<_>>().join("\n"))
         .unwrap_or_default();
     let body = if body.is_empty() { attachments.as_str() } else { body };
+    if body.is_empty() {
+        return String::new();
+    }
     let message = format!("New Discord message from **{author}**:\n{body}");
     message.chars().take(2000).collect()
 }
@@ -49,7 +52,16 @@ impl Service for Discord {
                 "receive_messages", "New message in channel",
                 "Polls a Discord channel for new messages. Bot and webhook messages are ignored.",
                 vec![ParamSpec::required("channel_id", "string")],
-            )],
+            ).with_outputs(vec![
+                "id",
+                "channel_id",
+                "content",
+                "timestamp",
+                "author.id",
+                "author.username",
+                "author.global_name",
+                "attachments",
+            ])],
             reacts: vec![FunctionSpec::new(
                 "send_message", "Send a message",
                 "Send the triggering Discord message to the channel configured by DISCORD_WEBHOOK_URL.",
@@ -95,6 +107,25 @@ impl Service for Discord {
                     && message.get("author").and_then(|author| author.get("bot"))
                         .and_then(Value::as_bool) != Some(true)
             })
+            .map(|message| json!({
+                "id": message.get("id").cloned().unwrap_or(Value::Null),
+                "channel_id": message.get("channel_id").cloned().unwrap_or(Value::Null),
+                "content": message.get("content").cloned().unwrap_or(Value::Null),
+                "timestamp": message.get("timestamp").cloned().unwrap_or(Value::Null),
+                "author": {
+                    "id": message.pointer("/author/id").cloned().unwrap_or(Value::Null),
+                    "username": message.pointer("/author/username").cloned().unwrap_or(Value::Null),
+                    "global_name": message.pointer("/author/global_name").cloned().unwrap_or(Value::Null),
+                },
+                "attachments": message.get("attachments").and_then(Value::as_array)
+                    .map(|items| items.iter().map(|item| json!({
+                        "id": item.get("id").cloned().unwrap_or(Value::Null),
+                        "filename": item.get("filename").cloned().unwrap_or(Value::Null),
+                        "url": item.get("url").cloned().unwrap_or(Value::Null),
+                        "content_type": item.get("content_type").cloned().unwrap_or(Value::Null),
+                    })).collect::<Vec<_>>())
+                    .unwrap_or_default(),
+            }))
             .collect();
         messages.sort_by(|left, right| {
             let left_id = left.get("id").and_then(Value::as_str).and_then(|id| id.parse::<u64>().ok());
@@ -110,7 +141,13 @@ impl Service for Discord {
         }
 
         let event = input.get("event").unwrap_or(&input);
-        let content = message_content(event);
+        let content = if event.get("author").is_some() {
+            message_content(event)
+        } else {
+            event.get("content").and_then(Value::as_str)
+                .map(str::to_owned)
+                .unwrap_or_default()
+        };
 
         if content.trim().is_empty() {
             return Err(ServiceError::InvalidParams("message content cannot be empty".into()));
@@ -134,6 +171,7 @@ mod tests {
         let spec = Discord.services();
         assert_eq!(spec.acts[0].id, "receive_messages");
         assert_eq!(spec.acts[0].params[0].name, "channel_id");
+        assert!(spec.acts[0].outputs.contains(&"author.username"));
         assert_eq!(spec.reacts[0].id, "send_message");
     }
 
