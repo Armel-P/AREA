@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { errorMessage } from '../api';
 import { useAuth } from '../auth/AuthContext';
 
@@ -10,7 +10,6 @@ interface AuthPageProps {
 function AuthPage({ mode }: AuthPageProps) {
   const isRegister = mode === 'register';
   const auth = useAuth();
-  const navigate = useNavigate();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -46,7 +45,6 @@ function AuthPage({ mode }: AuthPageProps) {
         setSentTo(email);
       } else {
         await auth.login(email, password);
-        navigate('/dashboard', { replace: true });
       }
     } catch (requestError) {
       setError(errorMessage(

@@ -833,6 +833,96 @@ select {
   background: var(--error);
 }
 
+.admin-link {
+  padding: 0.5rem;
+  color: inherit;
+  font-weight: 600;
+}
+
+.admin-page {
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 3rem 2rem;
+}
+
+.admin-page h1 {
+  margin: 0 0 2rem;
+  font-size: 2rem;
+}
+
+.admin-page h2 {
+  margin: 0 0 1rem;
+  font-size: 1.25rem;
+}
+
+.admin-search label {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-size: 0.9rem;
+}
+
+.admin-search-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.admin-search input {
+  flex: 1 1 200px;
+  min-width: 0;
+  padding: 10px 12px;
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.admin-search input:focus,
+.admin-table:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.admin-status {
+  min-height: 1.5rem;
+  margin: 1rem 0;
+}
+
+.admin-table {
+  overflow-x: auto;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.admin-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.admin-table :is(th, td) {
+  padding: 0.75rem 1rem;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.admin-table tbody tr {
+  border-top: 1px solid var(--border);
+}
+
+.admin-table .btn[aria-disabled='true'] {
+  cursor: wait;
+}
+
+.admin-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
 .widget-dialog {
   box-sizing: border-box;
   overflow: auto;
@@ -1253,6 +1343,7 @@ select {
 
 @media (max-width: 640px) {
   .topbar {
+    flex-wrap: wrap;
     padding: 10px 16px;
   }
 
@@ -1315,7 +1406,8 @@ select {
 }
 
 @media (max-width: 750px) {
-  .profile-page {
+  .profile-page,
+  .admin-page {
     padding: 2rem 1rem;
   }
 

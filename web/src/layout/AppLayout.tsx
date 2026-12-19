@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { useDashboardUi } from '../dashboard/DashboardUiContext';
+import { AdminPage } from '../pages/AdminPage';
 import { AuthPage } from '../pages/AuthPage';
 import { DashboardPage } from '../dashboard/DashboardPage';
 import { HomeRoute } from '../routing/RouteGuards';
 import { ProfilePage } from '../pages/ProfilePage';
-import { GuestRoute, ProtectedRoute } from '../routing/RouteGuards';
+import { AdminRoute, GuestRoute, ProtectedRoute } from '../routing/RouteGuards';
 
 type Theme = 'dark' | 'light' | 'kermit' | 'go';
 
@@ -20,6 +21,7 @@ const pageTitles: Record<string, string> = {
   '/demo': 'Demo',
   '/dashboard': 'Dashboard',
   '/profile': 'Profile',
+  '/admin': 'Administration',
 };
 
 function AppLayout() {
@@ -85,6 +87,7 @@ function AppLayout() {
               <path d="M17.5 3v4M15.5 5h4M20.5 9v2M19.5 10h2" />
             </svg>
           </button>
+          {auth.user?.admin_level && <Link to="/admin" className="admin-link">Admin</Link>}
           {auth.user && (
             <Link to="/profile" className="account">
               <span className="avatar">{auth.user.name[0] ?? '?'}</span>
@@ -100,6 +103,7 @@ function AppLayout() {
         <Route path="/demo" element={<DashboardPage freeMode />} />
         <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
         <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
+        <Route path="/admin" element={<AdminRoute><AdminPage /></AdminRoute>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </>
