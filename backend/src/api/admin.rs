@@ -9,7 +9,10 @@ use crate::{
         active_user, block_user, find_user_by_id, is_user_active,
         is_user_admin, count_users, list_users, search_users
     },
-    structs::requests::{BoolResponse, MessageResponse, IntResponse, UserRangeRequest, SearchUsersRequest, UserInfoExt},
+    structs::{
+        db::{UserSummary},
+        requests::{BoolResponse, MessageResponse, IntResponse, UserRangeRequest, SearchUsersRequest},
+    },
     utils::http_err,
     middleware::{jwt_auth}
 };
@@ -182,7 +185,7 @@ pub async fn users_count(
     path = "/api/admin/users/list",
     request_body = UserRangeRequest,
     responses(
-        (status = 200, description = "Successfuly retrieve users", content_type = "application/json", body = Vec<UserInfoExt>),
+        (status = 200, description = "Successfuly retrieve users", content_type = "application/json", body = Vec<UserSummary>),
         (status = 400, description = "Invalid user range", content_type = "application/json", body = MessageResponse),
         (status = 401, description = "Invalid bearer token", content_type = "application/json", body = MessageResponse),
         (status = 403, description = "You are not an admin", content_type = "application/json", body = MessageResponse),
@@ -228,7 +231,7 @@ pub async fn users_list(
     path = "/api/admin/users/search",
     request_body = SearchUsersRequest,
     responses(
-        (status = 200, description = "Successfuly retrieve users", content_type = "application/json", body = Vec<UserInfoExt>),
+        (status = 200, description = "Successfuly retrieve users", content_type = "application/json", body = Vec<UserSummary>),
         (status = 400, description = "Invalid user range", content_type = "application/json", body = MessageResponse),
         (status = 401, description = "Invalid bearer token", content_type = "application/json", body = MessageResponse),
         (status = 403, description = "You are not an admin", content_type = "application/json", body = MessageResponse),

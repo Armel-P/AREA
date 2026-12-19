@@ -36,21 +36,20 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
         admin::users_count, admin::users_list, admin::users_search,
         auth::register, auth::verify, auth::login, auth::get_jwt, auth::disconnect,
         health::health,
-        user::delete, user::update_map, user::get_map,
+        user::delete,
         widget::connect_service, widget::connect_callback, widget::is_connected, widget::disconnect_service,
         widget::get_catalog, widget::get_widget
     ),
     components(
         schemas(
             db::User, db::RefreshToken,
-            requests::UserInfo, requests::UserInfoExt,
+            requests::UserInfo, db::UserSummary,
             requests::TokenResponse,
             requests::MessageResponse, requests::BoolResponse, requests::IntResponse,
             requests::RegisterRequest, requests::VerifyRequest,
             requests::LoginRequest, requests::LoginResponse,
             requests::JwtResponse, requests::DisconnectResponse,
             requests::DeleteResponse,
-            requests::UpdateMapRequest, requests::UpdateMapResponse,
             requests::UserRangeRequest, requests::SearchUsersRequest,
         )
     )

@@ -1,7 +1,5 @@
 use serde::{Serialize, Deserialize};
 use utoipa::{IntoParams, ToSchema};
-use chrono::{DateTime, Utc};
-use diesel::{prelude::*, pg::Pg};
 use uuid::Uuid;
 use serde_json::Value;
 
@@ -33,18 +31,6 @@ pub struct TokenResponse {
     pub user: UserInfo,
 }
 
-#[derive(Queryable, Selectable, Serialize, ToSchema)]
-#[diesel(table_name = crate::schema::users)]
-#[diesel(check_for_backend(Pg))]
-pub struct UserInfoExt {
-    pub id: Uuid,
-    pub admin_level: bool,
-    pub active: bool,
-    pub mail: String,
-    pub name: String,
-    pub created_at: DateTime<Utc>,
-}
-
 #[derive(Deserialize, ToSchema)]
 pub struct RegisterRequest {
     pub mail: String,
@@ -72,10 +58,13 @@ pub type DisconnectResponse = MessageResponse;
 pub type DeleteResponse = MessageResponse;
 
 #[derive(Deserialize, ToSchema)]
-pub struct UpdateMapRequest {
-    pub map: Value
+pub struct SavePageSetupRequest {
+    /// Omit to create a new setup; provide an existing ID to update it.
+    pub id: Option<Uuid>,
+    pub name: String,
+    /// JSON graph containing Act/React nodes and their links.
+    pub config: Value,
 }
-pub type UpdateMapResponse = MessageResponse;
 
 #[derive(Deserialize, IntoParams)]
 pub struct ServiceUrlInfo {

@@ -1,12 +1,11 @@
 use chrono::Utc;
 use diesel::{dsl::exists, prelude::*, result::Error};
 use diesel_async::{AsyncPgConnection, RunQueryDsl};
-use serde_json::Value;
 use uuid::Uuid;
 
 use crate::{
     schema::users,
-    structs::{db::User, records::MapRecord, requests::UserInfoExt},
+    structs::db::{User, UserSummary},
 };
 
 pub async fn insert_user(
@@ -22,7 +21,6 @@ pub async fn insert_user(
         mail,
         name,
         password_hash,
-        dashboard_map: None,
         created_at: Utc::now(),
     };
 
@@ -31,23 +29,6 @@ pub async fn insert_user(
         .execute(conn)
         .await?;
     Ok(user)
-}
-
-pub async fn map_update(conn: &mut AsyncPgConnection, id: Uuid, map: Value) -> Result<(), Error> {
-    diesel::update(users::table.find(id))
-        .set(users::dashboard_map.eq(map))
-        .execute(conn)
-        .await?;
-    Ok(())
-}
-
-pub async fn map_get(conn: &mut AsyncPgConnection, id: Uuid) -> Result<Option<MapRecord>, Error> {
-    users::table
-        .find(id)
-        .select(MapRecord::as_select())
-        .first(conn)
-        .await
-        .optional()
 }
 
 pub async fn delete_user(conn: &mut AsyncPgConnection, id: Uuid) -> Result<(), Error> {
@@ -124,13 +105,13 @@ pub async fn count_users(conn: &mut AsyncPgConnection) -> Result<i64, Error> {
 pub async fn list_users(
     conn: &mut AsyncPgConnection,
     begin: i64, end: i64,
-) -> Result<Vec<UserInfoExt>, Error> {
+) -> Result<Vec<UserSummary>, Error> {
     users::table
         .order((users::created_at.desc(), users::id.asc()))
         .offset(begin)
         .limit(end - begin)
-        .select(UserInfoExt::as_select())
-        .load::<UserInfoExt>(conn)
+        .select(UserSummary::as_select())
+        .load::<UserSummary>(conn)
         .await
 }
 
@@ -138,7 +119,7 @@ pub async fn search_users(
     conn: &mut AsyncPgConnection,
     search: String,
     limit: i64,
-) -> Result<Vec<UserInfoExt>, Error> {
+) -> Result<Vec<UserSummary>, Error> {
     let pattern = format!("%{}%", search.trim());
 
     users::table
@@ -148,7 +129,7 @@ pub async fn search_users(
         )
         .order((users::created_at.desc(), users::id.asc()))
         .limit(limit)
-        .select(UserInfoExt::as_select())
-        .load::<UserInfoExt>(conn)
+        .select(UserSummary::as_select())
+        .load::<UserSummary>(conn)
         .await
 }
