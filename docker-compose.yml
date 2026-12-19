@@ -3,6 +3,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        VITE_THEME: ${VITE_THEME:-}
     container_name: area
     restart: unless-stopped
     ports:

@@ -2,9 +2,9 @@ import { DashboardCanvas } from './DashboardCanvas';
 
 function DashboardPage({ freeMode = false }: { freeMode?: boolean }) {
   return (
-    <>
-      {freeMode && (
-        <main className="demo-page">
+    <main>
+      {freeMode ? (
+        <div className="demo-page">
           <header className="demo-heading">
             <div>
               <p className="eyebrow">INTERACTIVE DEMO</p>
@@ -15,10 +15,12 @@ function DashboardPage({ freeMode = false }: { freeMode?: boolean }) {
               </p>
             </div>
           </header>
-        </main>
+        </div>
+      ) : (
+        <h1 className="sr-only">Dashboard</h1>
       )}
       <DashboardCanvas freeMode={freeMode} />
-    </>
+    </main>
   );
 }
 

@@ -1,4 +1,14 @@
 #!/bin/bash
 
+case "$1" in
+  "") export VITE_THEME="" ;;
+  --kermit) export VITE_THEME="kermit" ;;
+  --go) export VITE_THEME="go" ;;
+  *)
+    echo "Usage: ./run [--kermit | --go]" >&2
+    exit 1
+    ;;
+esac
+
 docker compose -f docker-compose.yml build
 docker compose -f docker-compose.yml up

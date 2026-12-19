@@ -95,8 +95,19 @@ pub async fn is_user_admin(conn: &mut AsyncPgConnection, id: Uuid) -> Result<boo
         .await
 }
 
-pub async fn count_users(conn: &mut AsyncPgConnection) -> Result<i64, Error> {
+fn active_values(active: Option<bool>) -> Vec<bool> {
+    match active {
+        Some(value) => vec![value],
+        None => vec![true, false],
+    }
+}
+
+pub async fn count_users(
+    conn: &mut AsyncPgConnection,
+    active: Option<bool>,
+) -> Result<i64, Error> {
     users::table
+        .filter(users::active.eq_any(active_values(active)))
         .count()
         .get_result(conn)
         .await
@@ -105,8 +116,10 @@ pub async fn count_users(conn: &mut AsyncPgConnection) -> Result<i64, Error> {
 pub async fn list_users(
     conn: &mut AsyncPgConnection,
     begin: i64, end: i64,
+    active: Option<bool>,
 ) -> Result<Vec<UserSummary>, Error> {
     users::table
+        .filter(users::active.eq_any(active_values(active)))
         .order((users::created_at.desc(), users::id.asc()))
         .offset(begin)
         .limit(end - begin)
@@ -119,6 +132,7 @@ pub async fn search_users(
     conn: &mut AsyncPgConnection,
     search: String,
     limit: i64,
+    active: Option<bool>,
 ) -> Result<Vec<UserSummary>, Error> {
     let pattern = format!("%{}%", search.trim());
 
@@ -127,6 +141,7 @@ pub async fn search_users(
             users::mail.ilike(pattern.clone())
                 .or(users::name.ilike(pattern))
         )
+        .filter(users::active.eq_any(active_values(active)))
         .order((users::created_at.desc(), users::id.asc()))
         .limit(limit)
         .select(UserSummary::as_select())

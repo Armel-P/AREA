@@ -154,14 +154,14 @@ function ProfilePage() {
                 <div className="service" key={service}>
                   <div>
                     <strong>{service}</strong>
-                    <span>
+                    <span role="status">
                       {status === 'loading' && 'Checking connection...'}
                       {status === 'connected' && 'Connected'}
                       {status === 'disconnected' && 'Not connected'}
                       {status === 'error' && 'Unable to check connection'}
                     </span>
                     {serviceErrors[service] && (
-                      <span className="service-error">{serviceErrors[service]}</span>
+                      <span className="service-error" role="alert">{serviceErrors[service]}</span>
                     )}
                   </div>
                   <div className="service-actions">

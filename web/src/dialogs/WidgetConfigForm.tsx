@@ -102,11 +102,12 @@ function WidgetConfigForm({
         <div className="refresh-input">
           <input
             type="number"
+            aria-label="Refresh interval"
             min="1"
             value={refreshValue}
             onChange={(event) => updateRefresh(event.target.value)}
           />
-          <select value={unit} onChange={(event) => changeUnit(event.target.value)}>
+          <select aria-label="Refresh interval unit" value={unit} onChange={(event) => changeUnit(event.target.value)}>
             <option value="seconds">Seconds</option>
             <option value="minutes">Minutes</option>
             <option value="hours">Hours</option>
