@@ -196,3 +196,25 @@ when the setup does not exist or belongs to someone else.
 
 The backend owns persistence, ownership checks, and (in the upcoming
 execution layer) validation and execution of Act/React functions.
+
+
+## Page setup API
+
+All page setup routes require the authenticated user's bearer token:
+
+| Method | Route | Purpose |
+|---|---|---|
+| `POST` | `/api/user/page-setup/save` | Create a page setup, or update one when `id` is supplied in the body. |
+| `GET` | `/api/user/page-setup` | List the current user's page setup IDs and names. |
+| `GET` | `/api/user/page-setup/{id}` | Fetch one complete page setup, including its JSON configuration. |
+| `DELETE` | `/api/user/page-setup/delete/{id}` | Delete one page setup owned by the current user. |
+
+The list endpoint deliberately returns only each setup's `id` and `name`, so a
+frontend can show a page selector without downloading every graph. Fetch the
+selected setup by ID when its full configuration is needed. A setup ID is always
+scoped to the authenticated user; knowing another user's UUID does not grant
+access to their setup.
+
+The query layer also exposes `delete_page_setups`, which deletes all page setups
+for a supplied user ID. This is intended for backend maintenance or account-level
+operations; the public page setup API only exposes deletion of an individual setup.
