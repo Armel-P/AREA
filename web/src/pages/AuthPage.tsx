@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { errorMessage } from '../api';
 import { useAuth } from '../auth/AuthContext';
+import { PasswordField } from './PasswordField';
 
 interface AuthPageProps {
   mode: 'login' | 'register';
@@ -91,31 +92,23 @@ function AuthPage({ mode }: AuthPageProps) {
             />
             {touched.email && errors.email && <span className="error" role="alert">{errors.email}</span>}
           </label>
-          <label>
-            Password
-            <input
-              type="password"
-              autoComplete={isRegister ? 'new-password' : 'current-password'}
-              value={password}
-              onBlur={() => setTouched((value) => ({ ...value, password: true }))}
-              onChange={(event) => setPassword(event.target.value)}
-            />
-            {touched.password && errors.password && <span className="error" role="alert">{errors.password}</span>}
-          </label>
+          <PasswordField
+            label="Password"
+            autoComplete={isRegister ? 'new-password' : 'current-password'}
+            value={password}
+            error={touched.password ? errors.password : ''}
+            onBlur={() => setTouched((value) => ({ ...value, password: true }))}
+            onChange={setPassword}
+          />
           {isRegister && (
-            <label>
-              Confirm password
-              <input
-                type="password"
-                autoComplete="new-password"
-                value={confirmPassword}
-                onBlur={() => setTouched((value) => ({ ...value, confirmPassword: true }))}
-                onChange={(event) => setConfirmPassword(event.target.value)}
-              />
-              {touched.confirmPassword && errors.confirmPassword && (
-                <span className="error" role="alert">{errors.confirmPassword}</span>
-              )}
-            </label>
+            <PasswordField
+              label="Confirm password"
+              autoComplete="new-password"
+              value={confirmPassword}
+              error={touched.confirmPassword ? errors.confirmPassword : ''}
+              onBlur={() => setTouched((value) => ({ ...value, confirmPassword: true }))}
+              onChange={setConfirmPassword}
+            />
           )}
           {error && <span className="error form-error" role="alert">{error}</span>}
           <button className="btn" type="submit" disabled={busy}>

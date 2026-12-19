@@ -356,6 +356,42 @@ select {
   outline-offset: 1px;
 }
 
+.password-input {
+  position: relative;
+}
+
+.auth-card .password-input input {
+  padding-right: 72px;
+}
+
+.password-input input::-ms-reveal {
+  display: none;
+}
+
+.password-toggle {
+  position: absolute;
+  top: 6px;
+  right: 4px;
+  bottom: 4px;
+  padding: 0 12px;
+  background: none;
+  color: var(--text);
+  border: 0;
+  border-radius: var(--radius);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.password-toggle:hover {
+  text-decoration: underline;
+}
+
+.password-toggle:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: -2px;
+}
+
 .auth-card .btn {
   width: 100%;
   margin-top: 20px;
