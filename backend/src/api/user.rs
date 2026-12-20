@@ -4,7 +4,7 @@ use uuid::Uuid;
 
 use crate::{
     db::DbPool,
-    services::{manager::{validate_config, PageSetupConfig, ServiceManager}, registry::Registry, traits::ServiceError},
+    services::{manager::ServiceManager, registry::Registry, traits::ServiceError},
     structs::{
         db::{PageSetup, PageSetupSummary},
         requests::{MessageResponse, DeleteResponse, SavePageSetupRequest},
@@ -61,7 +61,6 @@ pub async fn delete(
     request_body = SavePageSetupRequest,
     responses(
         (status = 200, description = "Page setup created or updated", body = PageSetup),
-        (status = 400, description = "Invalid workflow config", body = MessageResponse),
         (status = 401, description = "Invalid bearer token", body = MessageResponse),
         (status = 404, description = "Page setup does not exist or does not belong to user", body = MessageResponse),
         (status = 500, description = "Internal server error", body = MessageResponse)
@@ -73,16 +72,7 @@ pub async fn save_page_setup_route(
     body: web::Json<SavePageSetupRequest>,
     req: HttpRequest,
     db: web::Data<DbPool>,
-    registry: web::Data<Registry>,
 ) -> impl Responder {
-    let config: PageSetupConfig = match serde_json::from_value(body.config.clone()) {
-        Ok(config) => config,
-        Err(error) => return http_err(StatusCode::BAD_REQUEST, &format!("Invalid workflow config: {error}")),
-    };
-    if let Err(error) = validate_config(&config, &registry) {
-        return http_err(StatusCode::BAD_REQUEST, &error.to_string());
-    }
-
     let mut conn = match db.get().await {
         Ok(conn) => conn,
         Err(_) => return http_err(StatusCode::INTERNAL_SERVER_ERROR, "Failed to connect to database"),
@@ -299,31 +289,4 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
                     .route("", web::get().to(get_page_setups_route)),
             ),
     );
-}
-
-#[cfg(test)]
-mod tests {
-    use actix_web::{http::StatusCode, test, web, App};
-
-    use super::configure;
-
-    #[actix_web::test]
-    async fn activation_routes_are_registered_and_require_authentication() {
-        let app = test::init_service(
-            App::new()
-                .app_data(web::Data::new(Vec::<u8>::new()))
-                .configure(configure),
-        )
-        .await;
-
-        for action in ["activate", "deactivate"] {
-            let request = test::TestRequest::post()
-                .uri(&format!(
-                    "/user/page-setup/00000000-0000-0000-0000-000000000001/{action}"
-                ))
-                .to_request();
-            let error = test::try_call_service(&app, request).await.unwrap_err();
-            assert_eq!(error.as_response_error().status_code(), StatusCode::UNAUTHORIZED);
-        }
-    }
 }

@@ -34,7 +34,7 @@ interface TriggerData extends Record<string, unknown> {
 
 interface ReactionData extends Record<string, unknown> {
   kind: 'react';
-  inputTemplate: string;
+  inputMapping: string;
 }
 
 type TriggerNode = Node<TriggerData, 'discordTrigger'>;
@@ -75,7 +75,7 @@ const DEFAULT_REACTION_INPUT = JSON.stringify({
 }, null, 2);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function createNode(template: ActionTemplate, position: FlowPosition): WorkflowNode {
@@ -91,7 +91,7 @@ function createNode(template: ActionTemplate, position: FlowPosition): WorkflowN
     id: crypto.randomUUID(),
     type: 'discordReaction',
     position,
-    data: { kind: 'react', inputTemplate: DEFAULT_REACTION_INPUT },
+    data: { kind: 'react', inputMapping: DEFAULT_REACTION_INPUT },
   };
 }
 
@@ -135,11 +135,17 @@ function deserializeConfig(value: unknown): WorkflowDraft {
         },
         data: {
           kind: 'react',
-          inputTemplate: JSON.stringify(
-            candidate.config.input_template ?? { content: '{{ trigger.content }}' },
-            null,
-            2,
-          ),
+          inputMapping: typeof candidate.config.input_mapping === 'string'
+            ? candidate.config.input_mapping
+            : typeof candidate.config.input_template === 'string'
+              ? candidate.config.input_template
+              : JSON.stringify(
+                candidate.config.input_mapping
+                  ?? candidate.config.input_template
+                  ?? { content: '{{ trigger.content }}' },
+                null,
+                2,
+              ),
         },
       };
     }
@@ -174,7 +180,7 @@ function serializeDraft(nodes: WorkflowNode[], edges: Edge[]) {
       function: node.data.kind === 'act' ? 'receive_messages' : 'send_message',
       config: node.data.kind === 'act'
         ? { channel_id: node.data.channelId }
-        : { input_template: parseInputTemplate(node.data.inputTemplate) },
+        : { input_mapping: inputMappingForSave(node.data.inputMapping) },
       position: node.position,
     })),
     links: edges.map((edge): ServerLink => ({
@@ -184,12 +190,22 @@ function serializeDraft(nodes: WorkflowNode[], edges: Edge[]) {
   };
 }
 
-function parseInputTemplate(template: string): Record<string, unknown> {
-  const parsed: unknown = JSON.parse(template);
+function parseInputMapping(mapping: string): Record<string, unknown> {
+  const parsed: unknown = JSON.parse(mapping);
   if (!isRecord(parsed)) {
     throw new Error('Reaction input must be a JSON object.');
   }
   return parsed;
+}
+
+function inputMappingForSave(mapping: string): Record<string, unknown> | string {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(mapping);
+  } catch {
+    return mapping;
+  }
+  return isRecord(parsed) ? parsed : mapping;
 }
 
 function validateDraft(name: string, nodes: WorkflowNode[], edges: Edge[]): string | null {
@@ -210,9 +226,9 @@ function validateDraft(name: string, nodes: WorkflowNode[], edges: Edge[]): stri
   }
   for (const reaction of reactions) {
     try {
-      parseInputTemplate(reaction.data.inputTemplate);
-    } catch (templateError) {
-      return errorMessage(templateError, 'Reaction input must be a valid JSON object.');
+      parseInputMapping(reaction.data.inputMapping);
+    } catch (mappingError) {
+      return errorMessage(mappingError, 'Reaction input must be a valid JSON object.');
     }
   }
   return null;
@@ -271,19 +287,20 @@ function DiscordReactionNode({ id, data, selected }: NodeProps<ReactionNode>) {
         Receives a JSON object and sends its <code>content</code> string to the configured webhook.
       </p>
       <label className="workflow-node-field">
-        <span>Input JSON template</span>
+        <span>JSON input mapping</span>
         <textarea
           className="nodrag nowheel"
-          value={data.inputTemplate}
-          onChange={(event) => flow.updateNodeData(id, { inputTemplate: event.target.value })}
-          aria-label="Reaction input JSON template"
+          value={data.inputMapping}
+          onChange={(event) => flow.updateNodeData(id, { inputMapping: event.target.value })}
+          aria-label="Reaction JSON input mapping"
           rows={5}
           spellCheck={false}
         />
       </label>
       <p className="workflow-node-description">
-        Map data with {'{{ trigger.content }}'}, {'{{ trigger.author.username }}'}, or
-        another declared trigger field. Exact references keep the source JSON type.
+        Build the reaction JSON from declared fields, e.g.
+        {' {{ trigger.author.username }}'} or {' {{ trigger.content }}'}.
+        An exact field mapping preserves its JSON type.
       </p>
     </article>
   );
@@ -486,11 +503,7 @@ function ActionsPage() {
   }, [setEdges]);
 
   const saveWorkflow = useCallback(async (activateAfterSave: boolean) => {
-    const validationError = validateDraft(workflowName, nodes, edges);
-    if (validationError) {
-      setError(validationError);
-      return;
-    }
+    const validationError = activateAfterSave ? validateDraft(workflowName, nodes, edges) : null;
     if (!auth.token) {
       setError('Your session has expired. Sign in again to save this workflow.');
       return;
@@ -521,6 +534,10 @@ function ActionsPage() {
         }
       }
       if (activateAfterSave) {
+        if (validationError) {
+          setError(validationError);
+          return;
+        }
         await apiRequest(
           `/api/user/page-setup/${encodeURIComponent(saved.id)}/activate`,
           { method: 'POST' },

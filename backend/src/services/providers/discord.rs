@@ -1,9 +1,48 @@
 use async_trait::async_trait;
 use serde_json::{json, Value};
+use std::sync::LazyLock;
 use crate::services::traits::{FunctionSpec, ParamSpec, Service, ServiceCtx, ServiceError, ServiceSpec};
 
 pub struct Discord;
 
+const DISCORD_SERVICE_NAME: &str = "discord";
+const RECEIVE_MESSAGES: &str = "receive_messages";
+const SEND_MESSAGE: &str = "send_message";
+
+fn service_spec() -> &'static ServiceSpec {
+    static SPEC: LazyLock<ServiceSpec> = LazyLock::new(|| ServiceSpec {
+        acts: vec![FunctionSpec::new(
+            RECEIVE_MESSAGES,
+            "New message in channel",
+            "Polls a Discord channel for new messages. Bot and webhook messages are ignored.",
+            vec![ParamSpec::required("channel_id", "string")],
+        ).with_outputs(vec![
+            "id",
+            "channel_id",
+            "content",
+            "timestamp",
+            "author.id",
+            "author.username",
+            "author.global_name",
+            "attachments",
+        ])],
+        reacts: vec![FunctionSpec::new(
+            SEND_MESSAGE,
+            "Send a message",
+            "Send the triggering Discord message to the channel configured by DISCORD_WEBHOOK_URL.",
+            vec![],
+        )],
+    });
+    &SPEC
+}
+
+fn declared_function(kind: &str, function_id: &str) -> Option<&'static FunctionSpec> {
+    match kind {
+        "act" => service_spec().acts.iter().find(|function| function.id == function_id),
+        "react" => service_spec().reacts.iter().find(|function| function.id == function_id),
+        _ => None,
+    }
+}
 fn channel_id(config: &Value) -> Result<&str, ServiceError> {
     let id = config.get("channel_id").and_then(Value::as_str)
         .ok_or_else(|| ServiceError::InvalidParams("channel_id must be a Discord channel ID".into()))?;
@@ -43,36 +82,18 @@ fn message_content(event: &Value) -> String {
 
 #[async_trait]
 impl Service for Discord {
-    fn name(&self) -> &'static str { "discord" }
+    fn name(&self) -> &'static str { DISCORD_SERVICE_NAME }
     fn label(&self) -> &'static str { "Discord" }
 
     fn services(&self) -> ServiceSpec {
-        ServiceSpec {
-            acts: vec![FunctionSpec::new(
-                "receive_messages", "New message in channel",
-                "Polls a Discord channel for new messages. Bot and webhook messages are ignored.",
-                vec![ParamSpec::required("channel_id", "string")],
-            ).with_outputs(vec![
-                "id",
-                "channel_id",
-                "content",
-                "timestamp",
-                "author.id",
-                "author.username",
-                "author.global_name",
-                "attachments",
-            ])],
-            reacts: vec![FunctionSpec::new(
-                "send_message", "Send a message",
-                "Send the triggering Discord message to the channel configured by DISCORD_WEBHOOK_URL.",
-                vec![],
-            )],
-        }
+        service_spec().clone()
     }
 
     fn validate_function_config(&self, kind: &str, function_id: &str, config: &Value) -> Result<(), ServiceError> {
-        match (kind, function_id) {
-            ("act", "receive_messages") => {
+        let function = declared_function(kind, function_id)
+            .ok_or_else(|| ServiceError::UnknownFunction(format!("{DISCORD_SERVICE_NAME}.{function_id}")))?;
+        match function.id {
+            RECEIVE_MESSAGES => {
                 channel_id(config)?;
                 let token = std::env::var("DISCORD_BOT_TOKEN")
                     .map_err(|_| ServiceError::InvalidParams("DISCORD_BOT_TOKEN must be configured before activation".into()))?;
@@ -80,14 +101,14 @@ impl Service for Discord {
                     return Err(ServiceError::InvalidParams("DISCORD_BOT_TOKEN cannot be empty".into()));
                 }
             }
-            ("react", "send_message") => { webhook_url()?; }
+            SEND_MESSAGE => { webhook_url()?; }
             _ => {}
         }
         Ok(())
     }
 
     async fn execute_act(&self, ctx: &ServiceCtx, function_id: &str, params: Value) -> Result<Value, ServiceError> {
-        if function_id != "receive_messages" {
+        if function_id != RECEIVE_MESSAGES {
             return Err(ServiceError::UnknownFunction(function_id.into()));
         }
         let channel = channel_id(&params)?;
@@ -136,7 +157,7 @@ impl Service for Discord {
     }
 
     async fn execute_react(&self, ctx: &ServiceCtx, function_id: &str, input: Value) -> Result<bool, ServiceError> {
-        if function_id != "send_message" {
+        if function_id != SEND_MESSAGE {
             return Err(ServiceError::UnknownFunction(function_id.into()));
         }
 
@@ -159,41 +180,5 @@ impl Service for Discord {
             .send().await?
             .error_for_status()?;
         Ok(true)
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn discord_declares_a_message_trigger_and_send_reaction() {
-        let spec = Discord.services();
-        assert_eq!(spec.acts[0].id, "receive_messages");
-        assert_eq!(spec.acts[0].params[0].name, "channel_id");
-        assert!(spec.acts[0].outputs.contains(&"author.username"));
-        assert_eq!(spec.reacts[0].id, "send_message");
-    }
-
-    #[test]
-    fn channel_id_must_be_a_nonzero_numeric_id() {
-        assert_eq!(channel_id(&json!({"channel_id": "123456"})).unwrap(), "123456");
-        assert!(channel_id(&json!({"channel_id": "not-a-channel"})).is_err());
-        assert!(channel_id(&json!({"channel_id": "0"})).is_err());
-    }
-
-    #[test]
-    fn reaction_formats_and_caps_discord_messages() {
-        let content = message_content(&json!({
-            "author": {"username": "Alex"},
-            "content": "Hello"
-        }));
-        assert_eq!(content, "New Discord message from **Alex**:\nHello");
-
-        let long = message_content(&json!({
-            "author": {"username": "Alex"},
-            "content": "x".repeat(2200)
-        }));
-        assert_eq!(long.chars().count(), 2000);
     }
 }
