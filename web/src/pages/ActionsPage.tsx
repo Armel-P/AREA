@@ -24,8 +24,9 @@ import '@xyflow/react/dist/style.css';
 import { ApiError, apiRequest, errorMessage } from '../api';
 import { useAuth } from '../auth/AuthContext';
 
-type ActionTemplate = 'discord-trigger' | 'discord-reaction';
+type ActionTemplate = 'discord-trigger' | 'discord-reaction' | 'if-else';
 type FlowPosition = { x: number; y: number };
+type ConditionOperator = 'equals' | 'not_equals' | 'contains' | 'not_contains';
 
 interface TriggerData extends Record<string, unknown> {
   kind: 'act';
@@ -37,9 +38,17 @@ interface ReactionData extends Record<string, unknown> {
   inputMapping: string;
 }
 
+interface ConditionData extends Record<string, unknown> {
+  kind: 'condition';
+  field: string;
+  operator: ConditionOperator;
+  value: string;
+}
+
 type TriggerNode = Node<TriggerData, 'discordTrigger'>;
 type ReactionNode = Node<ReactionData, 'discordReaction'>;
-type WorkflowNode = TriggerNode | ReactionNode;
+type ConditionNode = Node<ConditionData, 'ifElse'>;
+type WorkflowNode = TriggerNode | ReactionNode | ConditionNode;
 
 interface WorkflowDraft {
   nodes: WorkflowNode[];
@@ -57,9 +66,9 @@ interface SavedSetup extends SavedSetupSummary {
 
 interface ServerNode {
   id: string;
-  type: 'act' | 'react';
-  service: 'discord';
-  function: 'receive_messages' | 'send_message';
+  type: 'act' | 'react' | 'condition';
+  service: 'discord' | 'logic';
+  function: 'receive_messages' | 'send_message' | 'if_else';
   config: Record<string, unknown>;
   position: FlowPosition;
 }
@@ -73,6 +82,14 @@ const ACTION_DRAG_TYPE = 'area/action-template';
 const DEFAULT_REACTION_INPUT = JSON.stringify({
   content: 'New message from {{ trigger.author.username }}: {{ trigger.content }}',
 }, null, 2);
+const CONDITION_FIELDS = [
+  { value: 'content', label: 'Message content' },
+  { value: 'id', label: 'Message ID' },
+  { value: 'author.username', label: 'Author username' },
+  { value: 'author.id', label: 'Author ID' },
+  { value: 'channel_id', label: 'Channel ID' },
+  { value: 'timestamp', label: 'Message timestamp' },
+];
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -85,6 +102,14 @@ function createNode(template: ActionTemplate, position: FlowPosition): WorkflowN
       type: 'discordTrigger',
       position,
       data: { kind: 'act', channelId: '' },
+    };
+  }
+  if (template === 'if-else') {
+    return {
+      id: crypto.randomUUID(),
+      type: 'ifElse',
+      position,
+      data: { kind: 'condition', field: 'content', operator: 'contains', value: '' },
     };
   }
   return {
@@ -102,11 +127,42 @@ function deserializeConfig(value: unknown): WorkflowDraft {
   const nodes: WorkflowNode[] = value.nodes.map((candidate): WorkflowNode => {
     if (!isRecord(candidate)
       || typeof candidate.id !== 'string'
-      || !isRecord(candidate.config)
-      || candidate.service !== 'discord') {
+      || !isRecord(candidate.config)) {
       throw new Error('This workflow contains a block not supported by the Discord MVP.');
     }
+    const config = candidate.config;
     const nodeKind = candidate.type ?? candidate.kind;
+    if (nodeKind === 'condition'
+      && candidate.service === 'logic'
+      && candidate.function === 'if_else') {
+      const position = isRecord(candidate.position) ? candidate.position : { x: 400, y: 100 };
+      const field = typeof config.field === 'string'
+        && CONDITION_FIELDS.some((option) => option.value === config.field)
+        ? config.field
+        : 'content';
+      const operator = config.operator;
+      return {
+        id: candidate.id,
+        type: 'ifElse',
+        position: {
+          x: typeof position.x === 'number' ? position.x : 400,
+          y: typeof position.y === 'number' ? position.y : 100,
+        },
+        data: {
+          kind: 'condition',
+          field,
+          operator: operator === 'equals'
+            || operator === 'not_equals'
+            || operator === 'not_contains'
+            ? operator
+            : 'contains',
+          value: typeof config.value === 'string' ? config.value : '',
+        },
+      };
+    }
+    if (candidate.service !== 'discord') {
+      throw new Error('This workflow contains a block not supported by the Discord MVP.');
+    }
     if (nodeKind === 'act' && candidate.function === 'receive_messages') {
       const position = isRecord(candidate.position) ? candidate.position : { x: 100, y: 100 };
       return {
@@ -118,8 +174,8 @@ function deserializeConfig(value: unknown): WorkflowDraft {
         },
         data: {
           kind: 'act',
-          channelId: typeof candidate.config.channel_id === 'string'
-            ? candidate.config.channel_id
+          channelId: typeof config.channel_id === 'string'
+            ? config.channel_id
             : '',
         },
       };
@@ -135,13 +191,13 @@ function deserializeConfig(value: unknown): WorkflowDraft {
         },
         data: {
           kind: 'react',
-          inputMapping: typeof candidate.config.input_mapping === 'string'
-            ? candidate.config.input_mapping
-            : typeof candidate.config.input_template === 'string'
-              ? candidate.config.input_template
+          inputMapping: typeof config.input_mapping === 'string'
+            ? config.input_mapping
+            : typeof config.input_template === 'string'
+              ? config.input_template
               : JSON.stringify(
-                candidate.config.input_mapping
-                  ?? candidate.config.input_template
+                config.input_mapping
+                  ?? config.input_template
                   ?? { content: '{{ trigger.content }}' },
                 null,
                 2,
@@ -163,7 +219,7 @@ function deserializeConfig(value: unknown): WorkflowDraft {
       id: `saved-link-${index}`,
       source: candidate.from.node,
       target: candidate.to.node,
-      sourceHandle: 'json',
+      sourceHandle: typeof candidate.from.output === 'string' ? candidate.from.output : 'json',
       targetHandle: 'json',
       type: 'smoothstep',
     };
@@ -173,16 +229,32 @@ function deserializeConfig(value: unknown): WorkflowDraft {
 
 function serializeDraft(nodes: WorkflowNode[], edges: Edge[]) {
   return {
-    nodes: nodes.map((node): ServerNode => ({
-      id: node.id,
-      type: node.data.kind,
-      service: 'discord',
-      function: node.data.kind === 'act' ? 'receive_messages' : 'send_message',
-      config: node.data.kind === 'act'
-        ? { channel_id: node.data.channelId }
-        : { input_mapping: inputMappingForSave(node.data.inputMapping) },
-      position: node.position,
-    })),
+    nodes: nodes.map((node): ServerNode => {
+      if (node.data.kind === 'condition') {
+        return {
+          id: node.id,
+          type: 'condition',
+          service: 'logic',
+          function: 'if_else',
+          config: {
+            field: node.data.field,
+            operator: node.data.operator,
+            value: node.data.value,
+          },
+          position: node.position,
+        };
+      }
+      return {
+        id: node.id,
+        type: node.data.kind,
+        service: 'discord',
+        function: node.data.kind === 'act' ? 'receive_messages' : 'send_message',
+        config: node.data.kind === 'act'
+          ? { channel_id: node.data.channelId }
+          : { input_mapping: inputMappingForSave(node.data.inputMapping) },
+        position: node.position,
+      };
+    }),
     links: edges.map((edge): ServerLink => ({
       from: { node: edge.source, output: edge.sourceHandle ?? 'json' },
       to: { node: edge.target, input: edge.targetHandle ?? 'json' },
@@ -212,17 +284,45 @@ function validateDraft(name: string, nodes: WorkflowNode[], edges: Edge[]): stri
   if (!name.trim()) return 'Give the workflow a name before saving.';
   const triggers = nodes.filter((node): node is TriggerNode => node.type === 'discordTrigger');
   const reactions = nodes.filter((node): node is ReactionNode => node.type === 'discordReaction');
+  const conditions = nodes.filter((node): node is ConditionNode => node.type === 'ifElse');
   if (triggers.length === 0) return 'Add a Discord message trigger.';
   if (reactions.length === 0) return 'Add a Discord send-message reaction.';
   if (triggers.some((node) => !node.data.channelId.trim())) {
     return 'Enter the Discord channel ID in the trigger block.';
   }
+  if (conditions.some((node) => !node.data.value.trim())) {
+    return 'Enter a value for each If/else condition.';
+  }
   if (edges.length === 0) return 'Connect the trigger to a reaction.';
-  if (edges.some((edge) => (
-    !triggers.some((node) => node.id === edge.source)
-    || !reactions.some((node) => node.id === edge.target)
-  ))) {
-    return 'Connections must go from a Discord trigger to a Discord reaction.';
+  if (edges.some((edge) => {
+    const source = nodes.find((node) => node.id === edge.source);
+    const target = nodes.find((node) => node.id === edge.target);
+    if (!source || !target) return true;
+    if (source.type === 'discordTrigger') {
+      return (target.type !== 'discordReaction' && target.type !== 'ifElse')
+        || (edge.sourceHandle ?? 'json') !== 'json'
+        || (edge.targetHandle ?? 'json') !== 'json';
+    }
+    if (source.type === 'ifElse') {
+      return target.type !== 'discordReaction'
+        || (edge.sourceHandle !== 'true' && edge.sourceHandle !== 'false')
+        || (edge.targetHandle ?? 'json') !== 'json';
+    }
+    return true;
+  })) {
+    return 'Connect triggers to reactions or conditions, and condition branches to reactions.';
+  }
+  if (triggers.some((trigger) => !edges.some((edge) => edge.source === trigger.id))) {
+    return 'Connect each Discord trigger to a reaction or condition.';
+  }
+  for (const condition of conditions) {
+    if (!edges.some((edge) => edge.target === condition.id && edge.sourceHandle === 'json')) {
+      return 'Connect each condition to a Discord trigger.';
+    }
+    if (!edges.some((edge) => edge.source === condition.id && edge.sourceHandle === 'true')
+      || !edges.some((edge) => edge.source === condition.id && edge.sourceHandle === 'false')) {
+      return 'Connect both the True and False condition branches to reactions.';
+    }
   }
   for (const reaction of reactions) {
     try {
@@ -306,9 +406,85 @@ function DiscordReactionNode({ id, data, selected }: NodeProps<ReactionNode>) {
   );
 }
 
+function IfElseNode({ id, data, selected }: NodeProps<ConditionNode>) {
+  const flow = useReactFlow<WorkflowNode, Edge>();
+  return (
+    <article className={`workflow-action-node condition-node${selected ? ' selected' : ''}`}>
+      <Handle type="target" position={Position.Left} id="json" />
+      <header className="workflow-node-header">
+        <span className="action-service-icon condition-service-icon" aria-hidden="true">IF</span>
+        <div><strong>Logic</strong><span>Condition · If/else</span></div>
+      </header>
+      <p className="workflow-node-description">
+        Route each new message by case-sensitive comparison against a text field.
+      </p>
+      <label className="workflow-node-field">
+        <span>Message field</span>
+        <select
+          className="nodrag"
+          value={data.field}
+          onChange={(event) => flow.updateNodeData(id, { field: event.target.value })}
+          aria-label="Condition message field"
+        >
+          {CONDITION_FIELDS.map((field) => (
+            <option key={field.value} value={field.value}>{field.label}</option>
+          ))}
+        </select>
+      </label>
+      <label className="workflow-node-field">
+        <span>Operator</span>
+        <select
+          className="nodrag"
+          value={data.operator}
+          onChange={(event) => {
+            const operator = event.target.value;
+            if (operator === 'equals'
+              || operator === 'not_equals'
+              || operator === 'contains'
+              || operator === 'not_contains') {
+              flow.updateNodeData(id, { operator });
+            }
+          }}
+          aria-label="Condition operator"
+        >
+          <option value="contains">Contains</option>
+          <option value="not_contains">Does not contain</option>
+          <option value="equals">Is exactly</option>
+          <option value="not_equals">Is not</option>
+        </select>
+      </label>
+      <label className="workflow-node-field">
+        <span>Value</span>
+        <input
+          className="nodrag"
+          value={data.value}
+          onChange={(event) => flow.updateNodeData(id, { value: event.target.value })}
+          placeholder="e.g. urgent"
+          aria-label="Condition comparison value"
+        />
+      </label>
+      <div className="workflow-node-outputs">
+        <span className="workflow-output-label">Continue when</span>
+        {(['true', 'false'] as const).map((branch) => (
+          <div className="workflow-node-output" key={branch}>
+            <span>{branch === 'true' ? 'True' : 'False'}</span>
+            <Handle
+              type="source"
+              position={Position.Right}
+              id={branch}
+              style={{ top: '50%' }}
+            />
+          </div>
+        ))}
+      </div>
+    </article>
+  );
+}
+
 const nodeTypes = {
   discordTrigger: DiscordTriggerNode,
   discordReaction: DiscordReactionNode,
+  ifElse: IfElseNode,
 };
 
 function PaletteItem({
@@ -334,7 +510,9 @@ function PaletteItem({
 
   return (
     <article className={`action-palette-item${isDragging ? ' is-dragging' : ''}`} ref={connectDrag}>
-      <div className="action-service-icon" aria-hidden="true">DC</div>
+      <div className={`action-service-icon${template === 'if-else' ? ' condition-service-icon' : ''}`} aria-hidden="true">
+        {template === 'if-else' ? 'IF' : 'DC'}
+      </div>
       <div className="action-palette-copy">
         <strong>{title}</strong>
         <span>{description}</span>
@@ -384,10 +562,22 @@ function WorkflowCanvas({
   const connectDrop = useCallback((element: HTMLElement | null) => {
     drop(element);
   }, [drop]);
-  const validConnection = useCallback((connection: Edge | Connection) => (
-    nodes.some((node) => node.id === connection.source && node.data.kind === 'act')
-    && nodes.some((node) => node.id === connection.target && node.data.kind === 'react')
-  ), [nodes]);
+  const validConnection = useCallback((connection: Edge | Connection) => {
+    const source = nodes.find((node) => node.id === connection.source);
+    const target = nodes.find((node) => node.id === connection.target);
+    if (!source || !target) return false;
+    const sourceHandle = connection.sourceHandle ?? 'json';
+    const targetHandle = connection.targetHandle ?? 'json';
+    if (source.type === 'discordTrigger') {
+      return (target.type === 'discordReaction' || target.type === 'ifElse')
+        && sourceHandle === 'json'
+        && targetHandle === 'json';
+    }
+    return source.type === 'ifElse'
+      && target.type === 'discordReaction'
+      && (sourceHandle === 'true' || sourceHandle === 'false')
+      && targetHandle === 'json';
+  }, [nodes]);
 
   return (
     <section
@@ -399,7 +589,7 @@ function WorkflowCanvas({
         <div className="workflow-empty-hint">
           <span className="drop-icon" aria-hidden="true">+</span>
           <strong>Start your Discord workflow</strong>
-          <span>Add a message trigger, a send-message reaction, then connect them.</span>
+          <span>Add a trigger, optionally route it through If/else, then connect its branches to reactions.</span>
         </div>
       )}
       <ReactFlow
@@ -492,11 +682,16 @@ function ActionsPage() {
   }, [applyEdgeChanges]);
 
   const handleConnect = useCallback((connection: Connection) => {
+    const label = connection.sourceHandle === 'true'
+      ? 'True'
+      : connection.sourceHandle === 'false'
+        ? 'False'
+        : 'JSON';
     setEdges((current) => addEdge({
       ...connection,
       type: 'smoothstep',
       animated: true,
-      label: 'JSON',
+      label,
       labelStyle: { fill: 'var(--text)', fontSize: 11 },
       labelBgStyle: { fill: 'var(--card)', fillOpacity: 0.9 },
     }, current));
@@ -584,13 +779,13 @@ function ActionsPage() {
       <header className="workflow-editor-heading">
         <p className="eyebrow">AREA WORKFLOWS</p>
         <h1>Workflow editor</h1>
-        <p>Receive messages from a Discord channel and forward them to a webhook.</p>
+        <p>Route Discord messages with conditions and forward them to a webhook.</p>
       </header>
 
       <section className="workflow-instructions" aria-label="Instructions">
         <div><span>1</span><p>Add a Discord message trigger and enter its channel ID.</p></div>
-        <div><span>2</span><p>Add a send-message reaction and connect the two blocks.</p></div>
-        <div><span>3</span><p>Save and activate the workflow to start polling for new messages.</p></div>
+        <div><span>2</span><p>Optionally add an If/else block and connect both branches to reactions.</p></div>
+        <div><span>3</span><p>Connect the reactions, then save and activate the workflow.</p></div>
       </section>
 
       {error && <p className="action-storage-error" role="alert">{error}</p>}
@@ -601,8 +796,8 @@ function ActionsPage() {
           <div className="workflow-editor-layout">
             <aside className="action-palette">
               <div className="action-panel-heading">
-                <h2>Discord</h2>
-                <span>2 blocks</span>
+                <h2>Workflow blocks</h2>
+                <span>3 blocks</span>
               </div>
               <PaletteItem
                 template="discord-trigger"
@@ -614,6 +809,12 @@ function ActionsPage() {
                 template="discord-reaction"
                 title="Send message"
                 description="Reaction · webhook"
+                onAdd={addNode}
+              />
+              <PaletteItem
+                template="if-else"
+                title="If/else"
+                description="Logic · route by message field"
                 onAdd={addNode}
               />
               <p className="action-connect-note">
