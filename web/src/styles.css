@@ -2115,6 +2115,8 @@ select {
 
   .home-preview-node small {
     font-size: 0.7rem;
+  }
+
   .theme-icon {
     display: none;
   }
