@@ -1567,6 +1567,16 @@ select {
   font-weight: 800;
 }
 
+.condition-service-icon {
+  background: #8b5cf6;
+}
+
+.condition-node {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
 .action-palette-copy {
   display: flex;
   min-width: 0;
@@ -1762,6 +1772,7 @@ select {
 }
 
 .workflow-node-field input,
+.workflow-node-field select,
 .workflow-save-panel input {
   width: 100%;
   min-width: 0;
@@ -1774,6 +1785,7 @@ select {
 }
 
 .workflow-node-field input:focus,
+.workflow-node-field select:focus,
 .workflow-save-panel input:focus {
   border-color: var(--accent);
   outline: 2px solid color-mix(in srgb, var(--accent) 25%, transparent);
@@ -1824,6 +1836,10 @@ select {
   border: 1px solid var(--border);
   border-radius: 6px;
   font: 0.68rem/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.workflow-node-field select {
+  font: inherit;
 }
 
 .workflow-node-field textarea:focus {
