@@ -1,13 +1,11 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
-import { useDashboardUi } from '../dashboard/DashboardUiContext';
 import { AdminPage } from '../pages/AdminPage';
 import { AuthPage } from '../pages/AuthPage';
-import { DashboardPage } from '../dashboard/DashboardPage';
 import { HomeRoute } from '../routing/RouteGuards';
 import { ProfilePage } from '../pages/ProfilePage';
-import { AdminRoute, GuestRoute, ProtectedRoute } from '../routing/RouteGuards';
+import { AdminRoute, AppLoading, GuestRoute, ProtectedRoute } from '../routing/RouteGuards';
 
 type Theme = 'dark' | 'light' | 'kermit' | 'go';
 
@@ -20,14 +18,38 @@ const pageTitles: Record<string, string> = {
   '/register': 'Create account',
   '/demo': 'Demo',
   '/dashboard': 'Dashboard',
+  '/actions': 'Workflows',
+  '/services': 'Services',
   '/profile': 'Profile',
   '/admin': 'Administration',
 };
 
+const ActionsPage = lazy(() => import('../pages/ActionsPage').then(({ ActionsPage: page }) => ({
+  default: page,
+})));
+const ServicesPage = lazy(() => import('../pages/ServicesPage').then(({ ServicesPage: page }) => ({
+  default: page,
+})));
+
+function WorkflowPage() {
+  return (
+    <Suspense fallback={<AppLoading />}>
+      <ActionsPage />
+    </Suspense>
+  );
+}
+
+function ServiceCatalogPage() {
+  return (
+    <Suspense fallback={<AppLoading />}>
+      <ServicesPage />
+    </Suspense>
+  );
+}
+
 function AppLayout() {
   const auth = useAuth();
-  const ui = useDashboardUi();
-  const location = useLocation();
+  const { pathname } = useLocation();
   const [theme, setTheme] = useState<Theme>(() => {
     if (startupTheme) return startupTheme;
     try {
@@ -37,7 +59,6 @@ function AppLayout() {
     }
   });
   const nextTheme = theme === 'dark' ? startupTheme ?? 'light' : 'dark';
-  const isDashboard = location.pathname === '/dashboard' || location.pathname === '/demo';
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -50,23 +71,20 @@ function AppLayout() {
   }, [theme]);
 
   useEffect(() => {
-    const title = pageTitles[location.pathname];
+    const title = pageTitles[pathname];
     document.title = title ? `${title} - AREA` : 'AREA';
-  }, [location.pathname]);
-
-  useEffect(() => {
-    ui.setAddOpen(false);
-  }, [location.pathname]);
+  }, [pathname]);
 
   return (
     <>
       <header className="topbar">
         <Link className="brand" to="/">AREA</Link>
         <div className="actions">
-          {isDashboard && (
-            <button className="btn" type="button" onClick={() => ui.setAddOpen(true)}>
-              + Add widget
-            </button>
+          {auth.user && (
+            <>
+              <Link className="actions-nav-link" to="/actions">Workflows</Link>
+              <Link className="actions-nav-link" to="/services">Services</Link>
+            </>
           )}
           <button
             type="button"
@@ -100,8 +118,15 @@ function AppLayout() {
         <Route path="/" element={<HomeRoute />} />
         <Route path="/login" element={<GuestRoute><AuthPage mode="login" /></GuestRoute>} />
         <Route path="/register" element={<GuestRoute><AuthPage mode="register" /></GuestRoute>} />
-        <Route path="/demo" element={<DashboardPage freeMode />} />
-        <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
+        <Route path="/demo" element={<Navigate to="/actions" replace />} />
+        <Route
+          path="/dashboard"
+          element={<ProtectedRoute><Navigate to="/actions" replace /></ProtectedRoute>}
+        />
+        <Route path="/actions" element={<ProtectedRoute><WorkflowPage /></ProtectedRoute>} />
+        <Route path="/services" element={<ProtectedRoute><ServiceCatalogPage /></ProtectedRoute>} />
+        <Route path="/service" element={<Navigate to="/services" replace />} />
+        <Route path="/widgets" element={<Navigate to="/services" replace />} />
         <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
         <Route path="/admin" element={<AdminRoute><AdminPage /></AdminRoute>} />
         <Route path="*" element={<Navigate to="/" replace />} />

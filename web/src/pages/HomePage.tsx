@@ -4,54 +4,59 @@ function HomePage() {
   return (
     <main className="home">
       <section className="hero">
-        <p className="eyebrow">YOUR DASHBOARD</p>
-        <h1>Everything you need,<strong>in one place.</strong></h1>
+        <p className="eyebrow">AREA WORKFLOWS</p>
+        <h1>Connect your services.<strong>Build your workflow.</strong></h1>
         <p className="hero-description">
-          Manage your projects, monitor your data, and keep everything organized
-          from a simple and powerful dashboard.
+          Design visual flows that connect your services, pass data between
+          steps, and automate the work you do every day.
         </p>
         <div className="hero-actions">
           <Link className="btn btn-primary" to="/register">Get Started</Link>
-          <Link className="sign-in-link" to="/login">Already have an account? Sign In -&gt;</Link>
+          <Link className="sign-in-link" to="/register">Create an account to build workflows -&gt;</Link>
         </div>
       </section>
       <section className="feature feature-main">
         <div className="feature-content">
-          <p className="eyebrow">TRY IT OUT</p>
-          <h2>Everything at a glance.</h2>
+          <p className="eyebrow">DESIGN VISUALLY</p>
+          <h2>Build flows with connected blocks.</h2>
           <p>
-            Get a clear overview of what&apos;s happening and access the
-            information you need without digging through endless pages.
+            Receive messages from a Discord channel, connect the trigger to a
+            send-message reaction, then save and activate the workflow.
           </p>
-          <Link className="text-link" to="/demo">Explore the dashboard -&gt;</Link>
+          <Link className="text-link" to="/register">Open the workflow builder -&gt;</Link>
         </div>
-        <div className="product-preview single-preview">
-          <img src="/img_0.png" alt="Dashboard preview" />
+        <div className="home-workflow-preview" aria-label="Example workflow">
+          <div className="home-preview-node">
+            <span className="home-preview-icon">DC</span>
+            <span><strong>Discord</strong><small>New message</small></span>
+          </div>
+          <span className="home-preview-connector" aria-hidden="true">→</span>
+          <div className="home-preview-node">
+            <span className="home-preview-icon">DC</span>
+            <span><strong>Discord</strong><small>Send message</small></span>
+          </div>
         </div>
       </section>
       <section className="feature feature-showcase">
         <div className="feature-content">
-          <p className="eyebrow">SEE IT IN ACTION</p>
-          <h2>Built to make things simpler.</h2>
+          <p className="eyebrow">START SMALL</p>
+          <h2>A workflow canvas ready to grow.</h2>
           <p>
-            A clean interface designed to give you the information you need,
-            exactly when you need it.
+            Save a workflow to your account and activate it to run on the server.
+            Discord triggers check for new messages about once per minute.
           </p>
         </div>
-        <div className="showcase">
-          <div className="screenshots">
-            <img className="product-image image-one" src="/img_1.png" alt="Dashboard screenshot" />
-            <img className="product-image image-two" src="/img_2.png" alt="Dashboard screenshot" />
-            <img className="product-image image-three" src="/img_3.png" alt="Dashboard screenshot" />
+        <div className="workflow-step-list">
+          <div><span>01</span><strong>Choose Discord</strong><small>Receive a channel message.</small></div>
+          <div><span>02</span><strong>Add a reaction</strong><small>Send the message to a webhook.</small></div>
+          <div><span>03</span><strong>Activate</strong><small>Keep the workflow running server-side.</small></div>
           </div>
-        </div>
       </section>
       <section className="final-cta">
         <p className="eyebrow">READY?</p>
-        <h2>Give it a try.</h2>
-        <p>Start exploring your dashboard today.</p>
+        <h2>Start building a workflow.</h2>
+        <p>Create an account to build and activate workflows.</p>
         <div className="actions">
-          <Link className="btn btn-primary" to="/demo">Try it now — no account needed</Link>
           <Link className="btn btn-primary" to="/register">Get Started</Link>
         </div>
       </section>

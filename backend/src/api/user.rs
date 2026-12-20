@@ -284,6 +284,8 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
                     .service(save_page_setup_route)
                     .service(delete_page_setup_route)
                     .service(get_page_setup_route)
+                    .service(activate_page_setup_route)
+                    .service(deactivate_page_setup_route)
                     .route("", web::get().to(get_page_setups_route)),
             ),
     );

@@ -39,6 +39,12 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
         services::connect_service, services::connect_callback, services::disconnect_service,
         services::is_connected, services::get_services,
         user::delete,
+        user::save_page_setup_route,
+        user::delete_page_setup_route,
+        user::get_page_setup_route,
+        user::get_page_setups_route,
+        user::activate_page_setup_route,
+        user::deactivate_page_setup_route,
     ),
     components(
         schemas(
