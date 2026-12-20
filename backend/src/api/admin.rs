@@ -11,7 +11,7 @@ use crate::{
     },
     structs::{
         db::{UserSummary},
-        requests::{BoolResponse, MessageResponse, IntResponse, UserRangeRequest, SearchUsersRequest},
+        requests::{BoolResponse, MessageResponse, IntResponse, UserRangeRequest, UserCountQuery, SearchUsersRequest},
     },
     utils::http_err,
     middleware::{jwt_auth}
@@ -145,6 +145,7 @@ pub async fn switch_active(
 #[utoipa::path(
     get,
     path = "/api/admin/users/count",
+    params(UserCountQuery),
     responses(
         (status = 200, description = "Successfuly retrieve users", content_type = "application/json", body = IntResponse),
         (status = 400, description = "Invalid user range", content_type = "application/json", body = MessageResponse),
@@ -157,6 +158,7 @@ pub async fn switch_active(
 #[get("/count")]
 pub async fn users_count(
     req: HttpRequest,
+    query: web::Query<UserCountQuery>,
     db: web::Data<DbPool>,
 ) -> impl Responder {
     let mut conn = match db.get().await {
@@ -171,7 +173,7 @@ pub async fn users_count(
         return err;
     }
 
-    match count_users(&mut conn).await {
+    match count_users(&mut conn, query.active).await {
         Ok(count) => HttpResponse::Ok().json(IntResponse { value: count }),
         Err(_) => http_err(
             StatusCode::INTERNAL_SERVER_ERROR,
@@ -217,7 +219,7 @@ pub async fn users_list(
         );
     }
 
-    match list_users(&mut conn, body.begin, body.end).await {
+    match list_users(&mut conn, body.begin, body.end, body.active).await {
         Ok(users) => HttpResponse::Ok().json(users),
         Err(_) => http_err(
             StatusCode::INTERNAL_SERVER_ERROR,
@@ -256,7 +258,7 @@ pub async fn users_search(
         return err;
     }
 
-    match search_users(&mut conn, body.search.clone(), body.limit).await {
+    match search_users(&mut conn, body.search.clone(), body.limit, body.active).await {
         Ok(users) => HttpResponse::Ok().json(users),
         Err(_) => http_err(
             StatusCode::INTERNAL_SERVER_ERROR,

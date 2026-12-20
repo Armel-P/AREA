@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { errorMessage } from '../api';
 import { useAuth } from '../auth/AuthContext';
+import { PasswordField } from './PasswordField';
 
 interface AuthPageProps {
   mode: 'login' | 'register';
@@ -10,7 +11,6 @@ interface AuthPageProps {
 function AuthPage({ mode }: AuthPageProps) {
   const isRegister = mode === 'register';
   const auth = useAuth();
-  const navigate = useNavigate();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -46,7 +46,6 @@ function AuthPage({ mode }: AuthPageProps) {
         setSentTo(email);
       } else {
         await auth.login(email, password);
-        navigate('/dashboard', { replace: true });
       }
     } catch (requestError) {
       setError(errorMessage(
@@ -62,13 +61,13 @@ function AuthPage({ mode }: AuthPageProps) {
     <main className="auth-page">
       {sentTo ? (
         <section className="auth-card">
-          <h2>Check your inbox</h2>
-          <p>We sent a confirmation link to {sentTo}. It expires in 5 minutes.</p>
+          <h1>Check your inbox</h1>
+          <p role="status">We sent a confirmation link to {sentTo}. It expires in 5 minutes.</p>
           <Link to="/login">Back to login</Link>
         </section>
       ) : (
         <form className="auth-card" onSubmit={submit} noValidate>
-          <h2>{isRegister ? 'Create account' : 'Welcome back'}</h2>
+          <h1>{isRegister ? 'Create account' : 'Welcome back'}</h1>
           {isRegister && (
             <label>
               Name
@@ -79,7 +78,7 @@ function AuthPage({ mode }: AuthPageProps) {
                 onBlur={() => setTouched((value) => ({ ...value, name: true }))}
                 onChange={(event) => setName(event.target.value)}
               />
-              {touched.name && errors.name && <span className="error">{errors.name}</span>}
+              {touched.name && errors.name && <span className="error" role="alert">{errors.name}</span>}
             </label>
           )}
           <label>
@@ -91,33 +90,25 @@ function AuthPage({ mode }: AuthPageProps) {
               onBlur={() => setTouched((value) => ({ ...value, email: true }))}
               onChange={(event) => setEmail(event.target.value)}
             />
-            {touched.email && errors.email && <span className="error">{errors.email}</span>}
+            {touched.email && errors.email && <span className="error" role="alert">{errors.email}</span>}
           </label>
-          <label>
-            Password
-            <input
-              type="password"
-              autoComplete={isRegister ? 'new-password' : 'current-password'}
-              value={password}
-              onBlur={() => setTouched((value) => ({ ...value, password: true }))}
-              onChange={(event) => setPassword(event.target.value)}
-            />
-            {touched.password && errors.password && <span className="error">{errors.password}</span>}
-          </label>
+          <PasswordField
+            label="Password"
+            autoComplete={isRegister ? 'new-password' : 'current-password'}
+            value={password}
+            error={touched.password ? errors.password : ''}
+            onBlur={() => setTouched((value) => ({ ...value, password: true }))}
+            onChange={setPassword}
+          />
           {isRegister && (
-            <label>
-              Confirm password
-              <input
-                type="password"
-                autoComplete="new-password"
-                value={confirmPassword}
-                onBlur={() => setTouched((value) => ({ ...value, confirmPassword: true }))}
-                onChange={(event) => setConfirmPassword(event.target.value)}
-              />
-              {touched.confirmPassword && errors.confirmPassword && (
-                <span className="error">{errors.confirmPassword}</span>
-              )}
-            </label>
+            <PasswordField
+              label="Confirm password"
+              autoComplete="new-password"
+              value={confirmPassword}
+              error={touched.confirmPassword ? errors.confirmPassword : ''}
+              onBlur={() => setTouched((value) => ({ ...value, confirmPassword: true }))}
+              onChange={setConfirmPassword}
+            />
           )}
           {error && <span className="error form-error" role="alert">{error}</span>}
           <button className="btn" type="submit" disabled={busy}>

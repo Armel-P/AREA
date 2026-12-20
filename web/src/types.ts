@@ -1,7 +1,13 @@
 export interface UserInfo {
   id: string;
+  admin_level: boolean;
   mail: string;
   name: string;
+}
+
+export interface UserSummary extends UserInfo {
+  active: boolean;
+  created_at: string;
 }
 
 export interface AuthResponse {

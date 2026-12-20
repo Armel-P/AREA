@@ -8,6 +8,9 @@ RUN npm ci
 
 COPY web/ .
 
+ARG VITE_THEME=""
+ENV VITE_THEME=$VITE_THEME
+
 RUN npm run build
 
 
